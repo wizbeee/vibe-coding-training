@@ -3751,7 +3751,7 @@ function renderToolSubject(el) {
     '정보': '수업',
     '기타': '일반'
   };
-  const filtered = TOOL_DATA.templates.filter(t => t.q.includes(subj) || t.a.includes(subj));
+  const filtered = TOOL_DATA.templates.filter(t => t.title.includes(subj) || t.prompt.includes(subj));
   const related = filtered.length ? filtered : TOOL_DATA.templates.slice(0, 5);
   el.innerHTML = toolHeader('📚', '과목별 심화 사례', `내 과목: ${subj}`) + `
     <div class="card" style="background:var(--bg-100);">
@@ -3762,9 +3762,9 @@ function renderToolSubject(el) {
       ${related.map((t, i) => `
         <div class="card">
           <div style="font-size:11px; color:var(--accent-brand); font-weight:700; margin-bottom:6px;">${t.cat}</div>
-          <div style="font-weight:600; margin-bottom:8px;">❓ ${t.q}</div>
-          <pre style="white-space:pre-wrap; background:var(--bg-100); padding:12px; border-radius:8px; font-family:inherit; font-size:13px; line-height:1.6;">${t.a}</pre>
-          <button class="btn btn-sm mt-3" onclick="copyText(\`${t.a.replace(/`/g, '\\`')}\`)">📋 복사</button>
+          <div style="font-weight:600; margin-bottom:8px;">📝 ${t.title}</div>
+          <pre style="white-space:pre-wrap; background:var(--bg-100); padding:12px; border-radius:8px; font-family:inherit; font-size:13px; line-height:1.6;">${t.prompt}</pre>
+          <button class="btn btn-sm mt-3" onclick='copyText(${JSON.stringify(t.prompt)})'>📋 복사</button>
         </div>
       `).join('')}
     </div>
