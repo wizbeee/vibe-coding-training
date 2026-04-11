@@ -1097,6 +1097,32 @@ p { color: var(--text-200); }
     <div class="sidebar-label" id="trainingLabel" style="display:none">프롬프트 연습장</div>
     <div id="trainingNav"></div>
 
+    <div class="sidebar-label">🔧 실전 강화</div>
+    <div class="nav-item" data-nav="builder" onclick="navigate('tool', 'builder')"><span class="nav-icon">🏗️</span><span>프롬프트 빌더</span></div>
+    <div class="nav-item" data-nav="challenge" onclick="navigate('tool', 'challenge')"><span class="nav-icon">🏆</span><span>데일리 챌린지</span></div>
+    <div class="nav-item" data-nav="battle" onclick="navigate('tool', 'battle')"><span class="nav-icon">⚔️</span><span>프롬프트 대결</span></div>
+    <div class="nav-item" data-nav="simulator" onclick="navigate('tool', 'simulator')"><span class="nav-icon">💬</span><span>대화 시뮬레이터</span></div>
+    <div class="nav-item" data-nav="refactor" onclick="navigate('tool', 'refactor')"><span class="nav-icon">🔧</span><span>리팩토링 연습</span></div>
+
+    <div class="sidebar-label">📚 참고 자료</div>
+    <div class="nav-item" data-nav="glossary" onclick="navigate('tool', 'glossary')"><span class="nav-icon">📖</span><span>용어 사전</span></div>
+    <div class="nav-item" data-nav="templates" onclick="navigate('tool', 'templates')"><span class="nav-icon">📝</span><span>프롬프트 템플릿</span></div>
+    <div class="nav-item" data-nav="faq" onclick="navigate('tool', 'faq')"><span class="nav-icon">❓</span><span>자주 묻는 질문</span></div>
+    <div class="nav-item" data-nav="mistakes" onclick="navigate('tool', 'mistakes')"><span class="nav-icon">🎭</span><span>실수 박물관</span></div>
+    <div class="nav-item" data-nav="theory" onclick="navigate('tool', 'theory')"><span class="nav-icon">💡</span><span>왜 이렇게 해야 하나?</span></div>
+    <div class="nav-item" data-nav="videos" onclick="navigate('tool', 'videos')"><span class="nav-icon">🎥</span><span>영상·문서 자료</span></div>
+    <div class="nav-item" data-nav="tips" onclick="navigate('tool', 'tips')"><span class="nav-icon">💎</span><span>오늘의 꿀팁</span></div>
+    <div class="nav-item" data-nav="checklist" onclick="navigate('tool', 'checklist')"><span class="nav-icon">✅</span><span>좋은 프롬프트 체크리스트</span></div>
+    <div class="nav-item" data-nav="shortcuts" onclick="navigate('tool', 'shortcuts')"><span class="nav-icon">⚡</span><span>Claude 단축키</span></div>
+    <div class="nav-item" data-nav="models" onclick="navigate('tool', 'models')"><span class="nav-icon">🔬</span><span>AI 모델 비교</span></div>
+
+    <div class="sidebar-label">🎯 나만의 기록</div>
+    <div class="nav-item" data-nav="card" onclick="navigate('tool', 'card')"><span class="nav-icon">🎴</span><span>프롬프트 카드 만들기</span></div>
+    <div class="nav-item" data-nav="gallery" onclick="navigate('tool', 'gallery')"><span class="nav-icon">🖼️</span><span>결과물 갤러리</span></div>
+    <div class="nav-item" data-nav="weakness" onclick="navigate('tool', 'weakness')"><span class="nav-icon">📊</span><span>내 약점 리포트</span></div>
+    <div class="nav-item" data-nav="subject" onclick="navigate('tool', 'subject')"><span class="nav-icon">📚</span><span>과목별 심화 사례</span></div>
+    <div class="nav-item" data-nav="studytime" onclick="navigate('tool', 'studytime')"><span class="nav-icon">⏱️</span><span>학습 시간 기록</span></div>
+
     <div class="sidebar-footer">
       <div class="nav-item" onclick="openApiKeyModal()">
         <span class="nav-icon">🔑</span>
@@ -1246,6 +1272,10 @@ p { color: var(--text-200); }
         <div id="trainingContent"></div>
       </section>
 
+      <section class="screen" id="screen-tool">
+        <div id="toolContent"></div>
+      </section>
+
       <section class="screen" id="screen-complete">
         <div id="completeContent"></div>
       </section>
@@ -1309,9 +1339,13 @@ let state = {
   themeMode: null,
   completedAt: null,
   scenarioProgress: [false, false, false, false],
-  trainingProgress: { 1: [], 2: [], 3: [] }, // 레벨별 완료된 문제 인덱스
-  trainingMode: 'quick', // quick (3문제) | full (5문제)
+  trainingProgress: { 1: [], 2: [], 3: [] },
+  trainingMode: 'quick',
   currentTrainingLevel: null,
+  currentTool: null,
+  studySessions: [],
+  galleryItems: [],
+  dailyChallengeProgress: {},
 };
 
 function saveState() {
@@ -1346,14 +1380,16 @@ function toggleTheme() {
 }
 
 /* ROUTING */
-function navigate(screen) {
+function navigate(screen, subPage) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById('screen-' + screen);
   if (target) target.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  const navEl = document.querySelector(`[data-nav="${screen}"]`);
+  const navKey = screen === 'tool' ? subPage : screen;
+  const navEl = document.querySelector(`[data-nav="${navKey}"]`);
   if (navEl) navEl.classList.add('active');
   state.currentScreen = screen;
+  if (screen === 'tool') state.currentTool = subPage;
   saveState();
   window.scrollTo(0, 0);
   if (screen === 'install') renderInstall();
@@ -1361,6 +1397,7 @@ function navigate(screen) {
   if (screen === 'hub') renderHub();
   if (screen === 'mission') renderMission();
   if (screen === 'training') renderTraining();
+  if (screen === 'tool') renderTool(subPage);
   if (screen === 'complete') renderComplete();
 }
 
@@ -2821,6 +2858,1002 @@ function confirmReset() {
     localStorage.removeItem(STORAGE_KEY);
     location.reload();
   }
+}
+
+/* ============================================================
+   TOOLS — 모든 참고 자료/실전 강화/기록 페이지
+   ============================================================ */
+
+const TOOL_DATA = {
+  /* ─── A1. 용어 사전 ─── */
+  glossary: [
+    { cat: 'github', term: 'GitHub (깃허브)', short: '코드를 인터넷에 저장하고 공유하는 창고', desc: '구글 드라이브 같은 건데 코드 전용이에요. 전 세계 개발자가 여기에 코드를 올리고 함께 작업합니다.', meet: '"깃허브에 올려서 공유하세요" 같은 말을 들을 때' },
+    { cat: 'github', term: '저장소 (Repository, Repo)', short: '하나의 프로젝트가 담긴 폴더', desc: '깃허브에 만드는 개별 프로젝트 공간이에요. 프로젝트 하나당 저장소 하나를 만들어요.', meet: '"새 저장소 만드세요" 같은 말을 들을 때' },
+    { cat: 'github', term: '커밋 (Commit)', short: '"여기까지 저장해줘" 라는 저장 지점', desc: '글쓰기의 Ctrl+S와 비슷해요. 다만 변경 이유도 함께 적어둡니다.', meet: '"이 내용을 커밋하세요" 같은 말을 들을 때' },
+    { cat: 'github', term: '푸시 (Push)', short: '내 컴퓨터의 변경사항을 깃허브에 올리기', desc: '커밋한 내용을 인터넷(깃허브)에 업로드하는 과정이에요.', meet: '"변경사항을 푸시하세요" 같은 말을 들을 때' },
+    { cat: 'github', term: '풀 (Pull)', short: '깃허브에 올라온 최신 변경사항을 내 컴퓨터로 가져오기', desc: '푸시의 반대예요. 다른 사람이 올린 내용을 내려받는 거예요.', meet: '"최신 버전을 풀 받으세요"' },
+    { cat: 'github', term: '브랜치 (Branch)', short: '원본을 건드리지 않고 실험하는 복사본', desc: '원본 문서를 복사해서 거기서 수정 실험을 하는 것과 비슷해요. 실험이 성공하면 원본에 합칩니다.', meet: '"새 브랜치를 만드세요"' },
+    { cat: 'github', term: 'GitHub Pages (깃허브 페이지스)', short: '깃허브가 무료로 제공하는 웹사이트 호스팅', desc: '깃허브에 올린 HTML 파일을 자동으로 웹사이트처럼 접속할 수 있게 해줘요.', meet: '"Pages로 배포하세요"' },
+
+    { cat: 'basic', term: '코드 (Code)', short: '컴퓨터에게 내리는 명령어 모음', desc: '사람이 쓴 "이렇게 동작하라"는 지시문이에요. Claude가 만들어주는 결과물이기도 해요.', meet: '항상 만나게 됩니다' },
+    { cat: 'basic', term: '컴파일 (Compile)', short: '사람이 쓴 코드를 컴퓨터가 이해할 수 있게 번역', desc: '사람의 말(코드)을 컴퓨터의 말(기계어)로 바꾸는 과정이에요. 번역 작업으로 생각하면 돼요.', meet: '"이 코드를 컴파일하세요"' },
+    { cat: 'basic', term: '디버깅 (Debugging)', short: '코드의 오류를 찾아서 고치는 일', desc: '버그(bug, 벌레)를 잡는다는 뜻이에요. 프로그램이 이상하게 작동할 때 원인을 찾아 고치는 과정이에요.', meet: '"디버깅이 필요해요"' },
+    { cat: 'basic', term: '라이브러리 (Library)', short: '남이 미리 만들어둔 코드 모음', desc: '직접 안 만들어도 가져다 쓸 수 있는 기능 상자예요. 예: 달력 만들기 라이브러리.', meet: '"이 라이브러리를 써보세요"' },
+    { cat: 'basic', term: '패키지 (Package)', short: '라이브러리를 설치 가능한 형태로 묶은 것', desc: '라이브러리와 거의 같은 의미인데, 설치 단위를 말할 때 씁니다.', meet: '"패키지를 설치하세요"' },
+    { cat: 'basic', term: 'API', short: '프로그램끼리 대화하는 약속', desc: '식당 주문 카운터 같은 거예요. 내가 "이거 주세요" 하면 "여기 있습니다" 하고 돌려주는 창구.', meet: '"Claude API 키를 넣으세요"' },
+    { cat: 'basic', term: '오픈소스 (Open Source)', short: '코드를 누구나 볼 수 있게 공개한 것', desc: '레시피를 공개한 음식점 같은 거예요. 다른 사람도 보고 쓰고 개선할 수 있어요.', meet: '"이건 오픈소스예요"' },
+
+    { cat: 'form', term: 'HTML', short: '웹페이지의 뼈대를 만드는 언어', desc: '웹브라우저에서 열리는 화면이 HTML로 만들어져 있어요. 이 연수 프로그램도 HTML 파일 하나예요.', meet: '"HTML 파일을 더블클릭하세요"' },
+    { cat: 'form', term: 'CSS', short: '웹페이지의 모양(색, 크기, 배치)을 꾸미는 언어', desc: 'HTML이 뼈대라면 CSS는 옷과 화장이에요.', meet: '"CSS로 꾸며주세요"' },
+    { cat: 'form', term: 'JavaScript (자바스크립트, JS)', short: '웹페이지를 움직이게 만드는 언어', desc: '버튼 클릭 시 반응하거나 계산이 이뤄지는 건 모두 JS가 합니다.', meet: '"자바스크립트로 만들어주세요"' },
+    { cat: 'form', term: 'EXE 파일 (.exe)', short: 'Windows에서 더블클릭해서 실행하는 프로그램 파일', desc: '윈도우 전용 설치/실행 파일이에요. 한글, 엑셀 같은 프로그램이 모두 exe로 시작해요.', meet: '"exe로 만들어주세요"' },
+    { cat: 'form', term: 'APK 파일 (.apk)', short: '안드로이드 앱 설치 파일', desc: '구글 플레이스토어에서 받는 앱의 원본 파일이에요.', meet: '"APK로 설치해주세요"' },
+    { cat: 'form', term: 'GAS (Google Apps Script)', short: '구글 서비스(스프레드시트 등)를 자동화하는 코드', desc: '구글 스프레드시트에 직접 넣을 수 있는 코드예요. 학교에서 엑셀 자동화할 때 자주 써요.', meet: '"구글 스프레드시트 자동화해주세요"' },
+    { cat: 'form', term: '웹앱 (Web App)', short: '설치 없이 브라우저에서 바로 쓰는 프로그램', desc: '카카오맵 웹 버전, 네이버 메일 같은 것들이 모두 웹앱이에요.', meet: '"웹앱으로 만들어주세요"' },
+    { cat: 'form', term: '모바일 앱 (Mobile App)', short: '폰에 설치해서 쓰는 프로그램', desc: '앱스토어/플레이스토어에서 받는 앱을 말해요. 만들기는 웹앱보다 복잡해요.', meet: '"앱으로 만들어주세요"' },
+    { cat: 'form', term: 'JSON', short: '데이터를 적어두는 표준 형식', desc: '이름, 나이, 주소 같은 정보를 컴퓨터가 읽기 좋게 정리한 텍스트예요.', meet: '"JSON으로 저장해주세요"' },
+
+    { cat: 'vibe', term: '프롬프트 (Prompt)', short: 'AI에게 보내는 요청 문장', desc: '여러분이 Claude에게 "이런 거 만들어줘" 하고 치는 모든 말이 프롬프트예요.', meet: '이 연수에서 계속 만나요' },
+    { cat: 'vibe', term: '토큰 (Token)', short: 'AI가 글을 세는 단위', desc: '약 1글자~1단어 정도예요. Claude는 토큰 수로 비용과 길이를 계산합니다.', meet: '"토큰을 많이 써요"' },
+    { cat: 'vibe', term: '컨텍스트 (Context)', short: 'Claude가 기억하고 있는 대화 전체', desc: '대화방 하나에서 지금까지 주고받은 모든 말이 컨텍스트예요. 너무 길어지면 잊어버려요.', meet: '"컨텍스트가 길어요"' },
+    { cat: 'vibe', term: '역할 부여 (Role Assignment)', short: 'Claude에게 "너는 ○○ 전문가야"라고 시작하는 기법', desc: '역할을 주면 그 전문가 수준의 답변이 나와요. 바이브 코딩 핵심 기술 중 하나.', meet: '미션 2부터 배워요' },
+    { cat: 'vibe', term: 'Few-shot (예시 주기)', short: 'AI에게 예시 몇 개를 주고 비슷하게 하라고 시키는 기법', desc: '원하는 출력의 예시를 1~2개 보여주면 Claude가 정확히 이해해요.', meet: '프롬프트 연습장 중급에서' },
+    { cat: 'vibe', term: 'Chain of Thought (단계별 사고)', short: 'AI에게 "생각 과정을 단계별로 보여줘"라고 시키는 기법', desc: '답만 시키지 않고 과정을 설명하게 하면 정확도가 올라가요.', meet: '프롬프트 연습장 상급에서' },
+    { cat: 'vibe', term: '할루시네이션 (Hallucination)', short: 'AI가 모르는 것을 아는 척 지어내는 현상', desc: '직역하면 "환각"이에요. 그럴듯하지만 사실이 아닌 답을 말할 때를 말해요.', meet: '"할루시네이션 주의"' },
+    { cat: 'vibe', term: '파인튜닝 (Fine-tuning)', short: '특정 목적에 맞게 AI를 추가 학습시키는 것', desc: '학교 업무용 AI를 따로 만들고 싶을 때 쓰는 고급 기술이에요. 초보자는 몰라도 됩니다.', meet: '"파인튜닝된 모델"' },
+  ],
+
+  /* ─── A2. 프롬프트 템플릿 ─── */
+  templates: [
+    { cat: '교무', title: '출결 데이터 정리', prompt: '[역할] 너는 고등학교 교무 업무를 돕는 데이터 전문가야. [과제] 30명 학생의 월간 출결 데이터(출/결/지각/조퇴)를 입력하면 학생별 출석률, 결석 일수, 개선 필요 학생 명단을 자동으로 뽑는 파이썬 스크립트를 만들어줘. [형식] 결과는 이름 | 출석률 | 지각 횟수 | 코멘트 표로. [제약] 파일 경로는 맨 위 변수로 빼줘.' },
+    { cat: '교무', title: '세특(과목별 세부능력 특기사항) 초안 작성', prompt: '[역할] 너는 고등학교 교사이자 교육부 세특 가이드라인에 정통한 작성자야. [과제] 학생 이름, 주요 활동, 태도 키워드를 입력하면 500자 내외의 세특 초안을 생성하는 웹페이지를 만들어줘. [형식] 입력창 + 생성 버튼 + 복사 버튼. [제약] 구체 사실 기반, 과장 금지, "~함"체 사용.' },
+    { cat: '교무', title: '가정통신문 생성기', prompt: '[역할] 너는 학부모가 읽기 좋은 가정통신문을 쓰는 교사야. [과제] 제목/날짜/내용/준비물을 입력하면 깔끔한 A4 미리보기와 인쇄 버튼이 있는 웹페이지를 만들어줘. [형식] 격식 있는 존댓말. [제약] 이모지 금지.' },
+    { cat: '교무', title: '학급 좌석 배치 섞기', prompt: '[역할] 너는 학급 관리 도우미야. [과제] 학생 이름 30개를 입력하면 5×6 좌석 배치를 랜덤으로 섞어주는 웹페이지를 만들어줘. [형식] 새로고침 안 해도 "다시 섞기" 버튼으로 재배치. [제약] 특정 학생끼리 떼어놓는 규칙 입력 가능하게.' },
+
+    { cat: '수업', title: '개념 시각화 자료', prompt: '[역할] 너는 인터랙티브 수업 자료를 만드는 교육 개발자야. [과제] 중학교 2학년 "일차함수 y=ax+b"를 시각화하는 웹페이지를 만들어줘. 슬라이더로 a, b 값을 바꾸면 실시간으로 그래프가 변하게. [형식] 왼쪽 그래프, 오른쪽 슬라이더. [제약] 외부 라이브러리 없이 순수 HTML/CSS/JS.' },
+    { cat: '수업', title: '실시간 퀴즈 생성', prompt: '[역할] 너는 교사용 실시간 퀴즈 제작 도구 개발자야. [과제] 내가 문제와 선택지를 입력하면, 학생들이 보는 화면에 문제가 뜨고 답을 고르면 결과가 차트로 모이는 웹페이지를 만들어줘. [형식] 교사 화면과 학생 화면 분리. [제약] 혼자 테스트할 수 있게 브라우저 탭 2개로.' },
+    { cat: '수업', title: '단어/개념 암기 카드', prompt: '[역할] 너는 학습 앱 개발자야. [과제] 내가 단어와 뜻(또는 개념과 설명) 20쌍을 입력하면, 카드 형태로 보여주고 클릭하면 뒤집히는 암기 웹페이지를 만들어줘. [형식] 다음/이전 버튼, 오늘 본 카드 수 표시. [제약] 내용은 브라우저에 저장되게.' },
+    { cat: '수업', title: '수업 타임라인 타이머', prompt: '[역할] 너는 수업 운영 도구 개발자야. [과제] 45분 수업을 "도입-활동1-활동2-정리"로 나누고, 각 단계 시간을 미리 설정하면 자동으로 타이머가 돌아가는 웹페이지를 만들어줘. [형식] 현재 단계를 크게 표시, 남은 시간 카운트다운.' },
+
+    { cat: '학생용', title: '랜덤 호명 뽑기', prompt: '[역할] 너는 교실 수업 도구 개발자야. [과제] 학생 이름을 입력받아 버튼을 누르면 한 명을 랜덤으로 뽑아 화면 가운데에 크게 보여주는 웹페이지를 만들어줘. 중복 방지 기능 포함. [형식] 학생 명단은 브라우저에 저장.' },
+    { cat: '학생용', title: '조 편성기', prompt: '[역할] 너는 학급 관리 도구 개발자야. [과제] 학생 명단과 조원 수(3~5명)를 입력하면 랜덤으로 조를 나누어 표시하는 웹페이지를 만들어줘. [형식] 조별 카드로 표시. [제약] 같은 조가 되면 안 되는 학생 지정 가능.' },
+    { cat: '학생용', title: '진도 체크 보드', prompt: '[역할] 너는 교실 진도 관리 도구 개발자야. [과제] 내가 단원과 학생 명단을 입력하면 각 학생의 진도를 체크할 수 있는 표 형태 웹페이지를 만들어줘. [형식] 완료한 건 초록색. [제약] 데이터는 브라우저에 저장.' },
+
+    { cat: '일반', title: '글 요약·해설', prompt: '[역할] 너는 학생이 이해하기 쉬운 글로 바꿔주는 국어 교사야. [과제] 내가 긴 글을 붙여넣으면 (1) 3줄 요약 (2) 핵심 단어 5개 설명 (3) 이해 확인 질문 3개를 순서대로 출력해줘. [형식] 번호별 마크다운. [제약] 원문 표현 그대로 쓰지 말고 쉬운 말로.' },
+    { cat: '일반', title: '문제 해설 만들기', prompt: '[역할] 너는 수학 교사이자 친절한 튜터야. [과제] 문제와 정답을 주면 (1) 풀이 과정을 단계별로 (2) 학생이 자주 하는 실수 (3) 비슷한 유형 문제 1개를 출력해줘. [제약] 초등 저학년도 알 수 있게 쉬운 용어로.' },
+  ],
+
+  /* ─── A3. FAQ ─── */
+  faq: [
+    { q: '답이 너무 길어요. 짧게 받고 싶어요.', a: '프롬프트 끝에 "3문장 이내로", "100자 이내로" 같은 길이 제약을 추가해보세요. 또는 "결론만 말해줘"라고 하면 바로 핵심만 나옵니다.' },
+    { q: 'Claude가 영어로 답해요.', a: '프롬프트 마지막에 "한국어로 답해줘"를 추가하세요. 한 번 알려주면 그 대화에서는 계속 한국어로 답합니다.' },
+    { q: '원하는 것과 다른 결과가 자꾸 나와요.', a: '미션 3에서 배운 "더 자세히 말해주기"를 써보세요. 모양(색, 버튼, 화면 형태)을 눈에 보이듯 설명하면 훨씬 정확해집니다.' },
+    { q: '만든 프로그램을 어떻게 실행하나요?', a: 'HTML 파일이라면 더블클릭만 하면 브라우저에서 바로 열립니다. 파이썬 코드는 별도 프로그램(VS Code 등)이 필요해서 초보자에게는 HTML을 추천합니다.' },
+    { q: '코드가 작동 안 해요. 오류가 나와요.', a: '오류 메시지 전체를 복사해서 Claude에게 "이 오류를 해결해줘"라고 붙여넣으면 원인과 해결법을 알려줍니다.' },
+    { q: '대화가 점점 이상해져요.', a: '대화가 길어지면 Claude가 앞부분을 잊기도 해요. 새 대화(New chat)를 시작하고, 지금까지 만든 코드 전체를 붙여넣고 다시 요청하세요.' },
+    { q: 'Claude가 "죄송합니다, 그건 할 수 없어요"라고 해요.', a: '보통 더 구체적으로 설명하면 해결돼요. "왜 할 수 없는지" 물어보고, 그 이유에 대한 대안을 함께 제시해보세요.' },
+    { q: '같은 요청인데 매번 다른 답이 나와요.', a: 'AI는 매번 조금씩 다르게 답해요. 마음에 드는 답이 나왔을 때 "이 버전을 저장해둘게"라고 말하면 안전합니다.' },
+    { q: 'API 키가 뭔가요? 꼭 필요한가요?', a: 'Claude를 웹사이트가 아니라 프로그램에서 직접 부를 때 쓰는 열쇠예요. 이 연수에서는 자동 채점을 받고 싶을 때만 필요하고, 없어도 완주 가능합니다.' },
+    { q: '만든 걸 다른 사람과 공유하고 싶어요.', a: 'HTML 파일이면 카카오톡/이메일로 보내면 돼요. 더 쉽게는 깃허브에 올리면 URL로 공유할 수 있습니다. (이 연수 프로그램도 그렇게 배포됐어요!)' },
+  ],
+
+  /* ─── A4. 실수 박물관 ─── */
+  mistakes: [
+    { title: '너무 막연한 요청', bad: '수업 자료 만들어줘', good: '중2 과학 "광합성" 단원 수업용 5분짜리 인트로 슬라이드를 HTML로 만들어줘. 사진 1장 + 핵심 3가지 + 오늘 배울 것.', why: '"수업 자료"는 너무 광범위해요. 과목·주제·분량·형태를 구체적으로 알려줘야 해요.' },
+    { title: '결과물 형태를 안 말함', bad: '성적 정리해줘', good: '30명 성적을 엑셀에서 읽어 평균·등수를 계산하는 파이썬 스크립트를 만들어줘. 결과는 CSV로 저장.', why: '"정리"는 추상적이에요. "스크립트? 웹페이지? 문서?" 형태를 명시해야 해요.' },
+    { title: '역할 부여 안 함', bad: '글 고쳐줘', good: '너는 20년 경력의 한국어 편집자야. 이 글의 문장을 짧고 명확하게 다듬어줘.', why: '역할을 주면 그 전문가 수준의 답이 나와요. 안 주면 일반적인 답만 받아요.' },
+    { title: '한 번에 너무 많이 요청', bad: '회원가입, 로그인, 게시판, 댓글, 좋아요 다 만들어줘', good: '먼저 회원가입 화면만 만들어줘. 이메일과 비밀번호 입력, 가입 버튼.', why: '큰 덩어리는 오류가 많아요. 작게 나눠서 하나씩 완성하세요.' },
+    { title: '제약 조건 누락', bad: '애니메이션 넣어줘', good: '애니메이션 넣어줘. 단, 외부 라이브러리 없이 순수 CSS로만.', why: '제약이 없으면 Claude가 복잡한 라이브러리를 쓸 수 있어요.' },
+    { title: '"더 좋게 해줘" 추상 요청', bad: '이거 더 예쁘게 해줘', good: '버튼 색을 #2563eb 파랑으로, 글씨 크기를 18px로, 모서리를 8px 둥글게.', why: '"예쁘게"는 기준이 없어요. 구체적인 수치로 말해야 해요.' },
+    { title: '잘 되던 걸 통째로 재요청', bad: '(대화가 길어졌을 때) 처음부터 다시 만들어줘', good: '앞서 만든 코드 그대로 두고, 저장 기능만 localStorage로 바꿔줘.', why: '전체 재생성은 이전에 잘 되던 부분도 바뀔 수 있어요. 부분 수정이 안전합니다.' },
+    { title: '감정적 표현만 사용', bad: '이거 이상해!!! 다시 해줘!!!', good: '방금 코드의 3번째 줄에서 오류가 났어. "undefined" 메시지. 원인 확인 부탁해.', why: 'Claude는 무엇이 이상한지 모릅니다. 구체적 증상을 알려주세요.' },
+    { title: '맥락 없이 갑자기 질문', bad: '여기서 뭐가 문제야?', good: '앞서 만든 퀴즈 앱에서 "정답 제출" 버튼을 눌렀을 때 아무 반응이 없어. 어느 부분이 문제일까?', why: '무엇을 말하는지 맥락 없으면 답할 수 없어요.' },
+    { title: '결과 확인 없이 다음 단계', bad: '(작동 확인 안 하고) 다음 기능 추가해줘', good: '방금 코드 테스트해보니 잘 작동해. 이제 우선순위 기능을 추가해줘.', why: '잘 안 되는 상태에 기능을 더하면 더 망가져요. 한 단계씩 확인하세요.' },
+  ],
+
+  /* ─── C1. 왜 이렇게 해야 하나? (이론 근거) ─── */
+  theory: [
+    { title: '역할 부여가 왜 효과적일까?', content: 'AI 모델은 학습 데이터에서 "전문가가 쓴 글"을 수십억 개 봤어요. "너는 ○○ 전문가야"라고 시작하면 모델이 "전문가 모드"로 전환되면서 관련 용어·구조·깊이가 달라집니다. 연구에 따르면 역할 부여만으로 정답률이 10~30% 상승한다고 보고됩니다.' },
+    { title: '예시(Few-shot)가 강력한 이유', content: '설명 10줄보다 좋은 예시 1개가 더 명확해요. AI는 예시에서 패턴을 인식해서 비슷한 방식으로 답합니다. 이를 "in-context learning"이라고 부르며, 모델 크기와 관계없이 보편적으로 효과가 있습니다.' },
+    { title: '단계별 사고(Chain of Thought) 원리', content: '복잡한 문제를 한 번에 풀려면 실수가 많아요. "1단계, 2단계, 3단계..." 순서로 사고하라고 시키면 각 단계에서 검증하며 답을 찾습니다. 수학·논리 문제에서 정답률이 극적으로 올라갑니다.' },
+    { title: '제약 조건이 왜 필요한가', content: '"하지 마"라는 말이 "해라"보다 강력할 때가 있어요. 제약을 주면 AI가 불필요한 방향으로 확장하지 않고 원하는 답에 집중합니다. "외부 라이브러리 없이"가 대표적인 예입니다.' },
+    { title: '작게 쪼개기의 힘', content: '인간도 그렇지만 AI도 한 번에 큰 문제를 풀면 세부 오류가 많아져요. 작은 단위로 쪼개서 각각 완성한 뒤 합치는 게 훨씬 정확합니다. 소프트웨어 공학의 기본 원칙이기도 해요.' },
+    { title: '"말만 한다고 되는 건가?" — 프롬프트 엔지니어링의 위치', content: '프롬프트 작성은 단순히 "말 예쁘게 하기"가 아니에요. 모델의 학습 방식을 이해하고, 그 특성에 맞게 입력을 설계하는 공학적 접근이에요. 연구자들이 "prompt engineering"이라는 용어로 공식화했습니다.' },
+  ],
+
+  /* ─── C2. 영상·문서 자료 ─── */
+  videos: [
+    { title: '공식 Anthropic 프롬프트 가이드', type: '문서', desc: 'Claude 제작사가 직접 쓴 프롬프트 작성 가이드. 모든 공식 기법이 정리되어 있어요.', url: 'https://docs.anthropic.com/claude/docs/prompt-engineering' },
+    { title: 'Anthropic 유튜브 채널', type: '영상', desc: 'Claude 기능 소개·사용 예시·업데이트 영상을 공식으로 제공해요.', url: 'https://www.youtube.com/@anthropic-ai' },
+    { title: 'Learn Prompting (무료 영문 강의)', type: '강의', desc: '프롬프트 엔지니어링 입문부터 고급까지 체계적인 무료 강의.', url: 'https://learnprompting.org/' },
+    { title: 'OpenAI 프롬프트 엔지니어링 가이드', type: '문서', desc: 'ChatGPT 제작사의 가이드지만 Claude에도 대부분 적용돼요.', url: 'https://platform.openai.com/docs/guides/prompt-engineering' },
+    { title: '한국어 프롬프트 엔지니어링 커뮤니티', type: '커뮤니티', desc: '한국어로 정보를 공유하는 오픈채팅·디스코드 커뮤니티 검색.', url: 'https://www.google.com/search?q=한국어+프롬프트+엔지니어링+커뮤니티' },
+    { title: 'Claude Cookbook (공식 예제)', type: '코드 예제', desc: 'Claude를 실제로 쓰는 다양한 시나리오의 코드 예제 모음.', url: 'https://github.com/anthropics/anthropic-cookbook' },
+  ],
+
+  /* ─── C3. 오늘의 꿀팁 ─── */
+  tips: [
+    '💎 답이 애매할 때는 "예시 3개 보여줘"라고 해보세요. 구체적인 예시가 나오면 그중 마음에 드는 걸 선택해서 발전시킬 수 있어요.',
+    '💎 코드를 수정할 때는 "이 부분만 바꾸고 나머지는 그대로 둬줘"를 꼭 추가하세요. 안 그러면 잘 되던 부분도 바뀔 수 있어요.',
+    '💎 오류 메시지는 영어라도 그대로 복사해서 주세요. 직접 설명하는 것보다 훨씬 정확합니다.',
+    '💎 "한국어로 답해줘"를 맨 앞에 한 번만 써도 그 대화 내내 한국어로 답합니다.',
+    '💎 완성된 코드는 항상 복사해서 메모장에 붙여넣어 두세요. 언제든 돌아갈 수 있는 "백업"이에요.',
+    '💎 긴 대화는 피로해요. 새 주제는 새 대화(New chat)로 시작하세요. 더 빠르고 정확해집니다.',
+    '💎 "더 좋게 해줘" 대신 "글자 크기를 18px로", "색을 파란색으로"처럼 구체적 수치로 말하세요.',
+    '💎 Claude에게 "이 코드의 문제점을 3가지 찾아줘"라고 하면 놓치고 있던 버그를 미리 잡을 수 있어요.',
+    '💎 한글 주석을 원하면 "코드에 한글로 주석 달아줘"라고 명시하세요. 기본값은 영어입니다.',
+    '💎 복잡한 걸 만들 땐 "먼저 전체 구조만 설명해줘"라고 먼저 시키세요. 구조 확인 후 단계별로 진행하면 실수가 줄어요.',
+  ],
+
+  /* ─── C4. 체크리스트 ─── */
+  checklist: [
+    { item: '역할을 부여했나요? (예: "너는 ○○ 전문가야")', ex: '너는 고등학교 수학 교사야...' },
+    { item: '구체적인 과제를 명시했나요?', ex: '학생 30명의 점수를 평균내고 등수를 매기는 도구...' },
+    { item: '결과물의 형식을 말했나요?', ex: 'HTML 웹페이지로 / 파이썬 스크립트로 / 표 형태로...' },
+    { item: '수치와 숫자를 포함했나요?', ex: '10문제, 5개 선택지, 30초 제한...' },
+    { item: '제약 조건을 추가했나요?', ex: '외부 라이브러리 없이 / 500자 이내로...' },
+    { item: '한국어로 답하라고 했나요?', ex: '모든 설명과 주석은 한국어로' },
+    { item: '저장/지속 여부를 명시했나요?', ex: '브라우저를 껐다 켜도 데이터가 남게' },
+    { item: '사용자 맥락을 알려줬나요?', ex: '고등학교 수업에서 학생들에게 보여줄 용도' },
+    { item: '예시 출력을 제공했나요? (Few-shot)', ex: '예: "홍길동 | 95점 | 3등" 형태로' },
+    { item: '단계별 사고를 유도했나요? (복잡한 문제일 때)', ex: '1단계: 문제 분석 / 2단계: 해결 방안 / 3단계: 구현' },
+  ],
+
+  /* ─── F2. Claude 단축키 ─── */
+  shortcuts: [
+    { key: 'Ctrl/Cmd + Enter', desc: '메시지 전송' },
+    { key: 'Shift + Enter', desc: '줄바꿈 (메시지 중간에 새 줄 추가)' },
+    { key: 'Ctrl/Cmd + K', desc: '새 대화 시작' },
+    { key: 'Ctrl/Cmd + /', desc: '단축키 목록 보기' },
+    { key: '↑ (입력창 비어있을 때)', desc: '마지막 메시지 편집' },
+    { key: 'Ctrl/Cmd + Shift + L', desc: '사이드바 토글 (대화 목록 숨김/표시)' },
+    { key: 'Ctrl/Cmd + ,', desc: '설정 열기' },
+    { key: 'Esc', desc: '응답 중단 / 모달 닫기' },
+    { key: '@', desc: '파일·이미지 참조 (Claude Projects)' },
+    { key: 'Ctrl/Cmd + F', desc: '대화 내 검색' },
+  ],
+
+  /* ─── F3. 모델 비교 ─── */
+  models: [
+    { name: 'Claude Opus 4.6', vendor: 'Anthropic', strength: '가장 똑똑함. 복잡한 추론·긴 글·코딩에 강함.', weakness: '다른 모델보다 느리고 비쌈.', bestFor: '교안 작성, 코딩 프로젝트, 심화 분석' },
+    { name: 'Claude Sonnet 4.6', vendor: 'Anthropic', strength: '속도와 품질의 균형. 일상 업무에 최적.', weakness: 'Opus보다 약간 낮은 추론력.', bestFor: '일반 업무, 가벼운 코딩, 이 연수 프로그램 채점' },
+    { name: 'Claude Haiku 4.5', vendor: 'Anthropic', strength: '매우 빠르고 저렴. 간단한 작업에 최적.', weakness: '복잡한 문제는 어려워함.', bestFor: '빠른 답변, 대량 처리, 학생용 도구' },
+    { name: 'GPT-4', vendor: 'OpenAI', strength: '이미지·음성 등 멀티모달 강점. 플러그인 풍부.', weakness: '긴 맥락 유지가 Claude보다 약함.', bestFor: '이미지 분석, DALL-E 연동, GPTs' },
+    { name: 'Gemini 2.0', vendor: 'Google', strength: '구글 서비스(드라이브·지메일)와 연동 강점.', weakness: '한국어 자연스러움은 Claude/GPT보다 약간 낮음.', bestFor: '구글 워크스페이스 사용자' },
+  ],
+};
+
+function renderTool(page) {
+  const el = document.getElementById('toolContent');
+  const renderers = {
+    glossary: renderToolGlossary,
+    templates: renderToolTemplates,
+    faq: renderToolFAQ,
+    mistakes: renderToolMistakes,
+    theory: renderToolTheory,
+    videos: renderToolVideos,
+    tips: renderToolTips,
+    checklist: renderToolChecklist,
+    shortcuts: renderToolShortcuts,
+    models: renderToolModels,
+    builder: renderToolBuilder,
+    challenge: renderToolChallenge,
+    battle: renderToolBattle,
+    simulator: renderToolSimulator,
+    refactor: renderToolRefactor,
+    card: renderToolCard,
+    gallery: renderToolGallery,
+    weakness: renderToolWeakness,
+    subject: renderToolSubject,
+    studytime: renderToolStudytime,
+  };
+  const fn = renderers[page];
+  if (fn) fn(el);
+  else el.innerHTML = '<div class="card"><h3>준비 중</h3><p class="mt-4">이 페이지는 곧 추가됩니다.</p></div>';
+}
+
+function toolHeader(icon, title, desc) {
+  return `
+    <div class="mission-header">
+      <button class="back-btn" onclick="navigate('hub')">←</button>
+      <div>
+        <div class="mission-num">참고 자료</div>
+        <h1>${icon} ${title}</h1>
+      </div>
+    </div>
+    ${desc ? `<p class="text-muted mb-6">${desc}</p>` : ''}
+  `;
+}
+
+/* A1 — 용어 사전 */
+let glossaryState = { search: '', cat: 'all' };
+function renderToolGlossary(el) {
+  const cats = [
+    { id: 'all', label: '전체' },
+    { id: 'github', label: '🌐 GitHub/공유' },
+    { id: 'basic', label: '🛠️ 개발 기초' },
+    { id: 'form', label: '💻 프로그램 형태' },
+    { id: 'vibe', label: '🎯 바이브 코딩' },
+  ];
+  const q = glossaryState.search.toLowerCase();
+  const items = TOOL_DATA.glossary.filter(t => {
+    if (glossaryState.cat !== 'all' && t.cat !== glossaryState.cat) return false;
+    if (q && !(t.term + t.short + t.desc).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  el.innerHTML = `
+    ${toolHeader('📖', '용어 사전', '바이브 코딩을 하면서 마주치는 용어들을 쉬운 말로 설명합니다.')}
+    <input type="text" class="input mb-4" placeholder="🔍 용어 검색..." value="${escapeHtml(glossaryState.search)}" oninput="updateGlossarySearch(this.value)" style="width:100%; margin-bottom:16px;">
+    <div class="os-tabs" style="flex-wrap:wrap; width:100%;">
+      ${cats.map(c => `<button class="os-tab ${glossaryState.cat === c.id ? 'active' : ''}" onclick="filterGlossary('${c.id}')">${c.label}</button>`).join('')}
+    </div>
+    <div class="mt-6">
+      ${items.length === 0 ? '<div class="card"><p class="text-muted" style="text-align:center;">검색 결과가 없어요.</p></div>' :
+        items.map(t => `
+        <div class="card mt-4">
+          <h3>${escapeHtml(t.term)}</h3>
+          <p class="mt-4" style="color: var(--accent-brand); font-weight:600;">${escapeHtml(t.short)}</p>
+          <p class="mt-4">${escapeHtml(t.desc)}</p>
+          <p class="text-muted mt-4" style="font-size:13px;">💬 언제 만나나요: ${escapeHtml(t.meet)}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function updateGlossarySearch(v) { glossaryState.search = v; renderToolGlossary(document.getElementById('toolContent')); document.querySelector('#toolContent input')?.focus(); }
+function filterGlossary(c) { glossaryState.cat = c; renderToolGlossary(document.getElementById('toolContent')); }
+
+/* A2 — 프롬프트 템플릿 */
+let templatesState = { cat: '전체' };
+function renderToolTemplates(el) {
+  const cats = ['전체', '교무', '수업', '학생용', '일반'];
+  const items = templatesState.cat === '전체' ? TOOL_DATA.templates : TOOL_DATA.templates.filter(t => t.cat === templatesState.cat);
+  el.innerHTML = `
+    ${toolHeader('📝', '프롬프트 템플릿', '바로 복사해서 쓸 수 있는 검증된 프롬프트 모음입니다. 내 상황에 맞게 조금만 수정하면 됩니다.')}
+    <div class="os-tabs" style="flex-wrap:wrap; width:100%;">
+      ${cats.map(c => `<button class="os-tab ${templatesState.cat === c ? 'active' : ''}" onclick="filterTemplates('${c}')">${c}</button>`).join('')}
+    </div>
+    ${items.map((t, i) => `
+      <div class="card mt-6">
+        <h3>${escapeHtml(t.title)}</h3>
+        <p class="text-muted mt-4" style="font-size:13px;">카테고리: ${escapeHtml(t.cat)}</p>
+        <div class="comparison-box model mt-4">
+          <div class="comparison-text">${escapeHtml(t.prompt)}</div>
+        </div>
+        <button class="btn btn-primary btn-sm mt-4" onclick="copyTemplate(${i})">📋 이 프롬프트 복사</button>
+      </div>
+    `).join('')}
+  `;
+}
+function filterTemplates(c) { templatesState.cat = c; renderToolTemplates(document.getElementById('toolContent')); }
+function copyTemplate(i) {
+  const items = templatesState.cat === '전체' ? TOOL_DATA.templates : TOOL_DATA.templates.filter(t => t.cat === templatesState.cat);
+  navigator.clipboard.writeText(items[i].prompt).then(() => toast('📋 복사 완료!'));
+}
+
+/* A3 — FAQ */
+function renderToolFAQ(el) {
+  el.innerHTML = `
+    ${toolHeader('❓', '자주 묻는 질문', '실제로 많이 겪는 상황과 해결 방법입니다.')}
+    ${TOOL_DATA.faq.map((f, i) => `
+      <div class="card mt-4">
+        <details>
+          <summary style="cursor:pointer; font-weight:600; color: var(--text-000); font-size:15px;">Q${i+1}. ${escapeHtml(f.q)}</summary>
+          <p class="mt-4">${escapeHtml(f.a)}</p>
+        </details>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* A4 — 실수 박물관 */
+function renderToolMistakes(el) {
+  el.innerHTML = `
+    ${toolHeader('🎭', '실수 박물관', '초보자가 자주 하는 실수를 Before/After로 비교합니다. 내가 한 적 있는지 체크해보세요!')}
+    ${TOOL_DATA.mistakes.map((m, i) => `
+      <div class="card mt-4">
+        <h3>#${i+1}. ${escapeHtml(m.title)}</h3>
+        <div class="comparison mt-4">
+          <div class="comparison-box">
+            <div class="comparison-title">❌ 이렇게 하면 안 돼요</div>
+            <div class="comparison-text">${escapeHtml(m.bad)}</div>
+          </div>
+          <div class="comparison-box model">
+            <div class="comparison-title">✅ 이렇게 하세요</div>
+            <div class="comparison-text">${escapeHtml(m.good)}</div>
+          </div>
+        </div>
+        <p class="mt-4 text-muted" style="font-size:13px;"><b>💡 왜?</b> ${escapeHtml(m.why)}</p>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* C1 — 이론 */
+function renderToolTheory(el) {
+  el.innerHTML = `
+    ${toolHeader('💡', '왜 이렇게 해야 하나?', '각 기법이 왜 효과적인지 과학적 배경을 간단히 설명합니다.')}
+    ${TOOL_DATA.theory.map(t => `
+      <div class="card mt-4">
+        <h3>${escapeHtml(t.title)}</h3>
+        <p class="mt-4">${escapeHtml(t.content)}</p>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* C2 — 영상·문서 */
+function renderToolVideos(el) {
+  el.innerHTML = `
+    ${toolHeader('🎥', '영상·문서 자료', '더 깊이 공부하고 싶을 때 참고할 외부 자료들입니다.')}
+    ${TOOL_DATA.videos.map(v => `
+      <div class="card mt-4">
+        <h3>${escapeHtml(v.title)}</h3>
+        <p class="text-muted mt-4" style="font-size:13px;">📂 ${escapeHtml(v.type)}</p>
+        <p class="mt-4">${escapeHtml(v.desc)}</p>
+        <a href="${v.url}" target="_blank" rel="noopener" class="btn btn-sm mt-4" style="display:inline-flex;">🔗 자료 열기</a>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* C3 — 꿀팁 */
+function renderToolTips(el) {
+  const today = new Date().toDateString();
+  const idx = today.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % TOOL_DATA.tips.length;
+  const tip = TOOL_DATA.tips[idx];
+  el.innerHTML = `
+    ${toolHeader('💎', '오늘의 꿀팁', '매일 바뀝니다. 오늘의 팁을 기억해두세요.')}
+    <div class="card" style="background: linear-gradient(135deg, var(--bg-200), var(--bg-300)); border-left: 4px solid var(--accent-brand);">
+      <p style="font-size:18px; line-height:1.8;">${escapeHtml(tip)}</p>
+    </div>
+    <h3 class="mt-6 mb-4">📚 전체 꿀팁 목록</h3>
+    ${TOOL_DATA.tips.map((t, i) => `
+      <div class="card mt-4" style="padding:16px;">
+        <p style="font-size:14px;">${escapeHtml(t)}</p>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* C4 — 체크리스트 */
+function renderToolChecklist(el) {
+  el.innerHTML = `
+    ${toolHeader('✅', '좋은 프롬프트 체크리스트', '프롬프트를 보내기 전에 이 10가지를 체크해보세요. 인쇄해서 책상에 붙여두면 좋아요.')}
+    <div class="card">
+      ${TOOL_DATA.checklist.map((c, i) => `
+        <div class="checkbox-row" style="margin:8px 0;">
+          <input type="checkbox" id="chk-${i}">
+          <label for="chk-${i}" style="flex:1;">
+            <b>${i+1}. ${escapeHtml(c.item)}</b>
+            <div class="text-muted" style="font-size:12px; margin-top:4px;">예시: ${escapeHtml(c.ex)}</div>
+          </label>
+        </div>
+      `).join('')}
+      <button class="btn btn-primary mt-6" onclick="window.print()">🖨️ 체크리스트 인쇄하기</button>
+    </div>
+  `;
+}
+
+/* F2 — 단축키 */
+function renderToolShortcuts(el) {
+  el.innerHTML = `
+    ${toolHeader('⚡', 'Claude 단축키', 'Claude 데스크탑 앱에서 유용한 키보드 단축키 모음입니다.')}
+    <div class="card">
+      <table style="width:100%; border-collapse: collapse;">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:12px; border-bottom:1px solid var(--border); color: var(--text-400); font-size:12px; text-transform:uppercase;">단축키</th>
+            <th style="text-align:left; padding:12px; border-bottom:1px solid var(--border); color: var(--text-400); font-size:12px; text-transform:uppercase;">기능</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${TOOL_DATA.shortcuts.map(s => `
+            <tr>
+              <td style="padding:12px; border-bottom:1px solid var(--border);"><code style="background:var(--bg-200); padding:4px 8px; border-radius:6px; font-size:13px;">${escapeHtml(s.key)}</code></td>
+              <td style="padding:12px; border-bottom:1px solid var(--border);">${escapeHtml(s.desc)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* F3 — 모델 비교 */
+function renderToolModels(el) {
+  el.innerHTML = `
+    ${toolHeader('🔬', 'AI 모델 비교', '상황에 맞는 AI를 고르는 데 참고하세요. 이 연수 프로그램은 Claude를 기반으로 합니다.')}
+    ${TOOL_DATA.models.map(m => `
+      <div class="card mt-4">
+        <h3>${escapeHtml(m.name)}</h3>
+        <p class="text-muted mt-4" style="font-size:13px;">만든 곳: ${escapeHtml(m.vendor)}</p>
+        <div class="comparison mt-4">
+          <div class="comparison-box">
+            <div class="comparison-title">💪 강점</div>
+            <div class="comparison-text">${escapeHtml(m.strength)}</div>
+          </div>
+          <div class="comparison-box">
+            <div class="comparison-title">⚠️ 약점</div>
+            <div class="comparison-text">${escapeHtml(m.weakness)}</div>
+          </div>
+        </div>
+        <p class="mt-4" style="color: var(--accent-brand);"><b>이럴 때 쓰세요:</b> ${escapeHtml(m.bestFor)}</p>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* ============================================================
+   배치 2 — 인터랙티브 도구
+   ============================================================ */
+
+/* F1 — 프롬프트 빌더 */
+function renderToolBuilder(el) {
+  el.innerHTML = toolHeader('🏗️', '프롬프트 빌더', '4가지 요소를 채우면 프롬프트가 자동으로 완성돼요.') + `
+    <div class="card">
+      <div style="display:grid; gap:16px;">
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">① 역할 <span class="text-muted" style="font-weight:400;">(Claude를 누구로 만들까?)</span></label>
+          <input id="bldRole" type="text" placeholder="예: 고등학교 국어 선생님" oninput="updateBuilder()" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">② 과제 <span class="text-muted" style="font-weight:400;">(무엇을 해달라고 할까?)</span></label>
+          <input id="bldTask" type="text" placeholder="예: 『운수 좋은 날』 독서 퀴즈 5문제 만들기" oninput="updateBuilder()" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">③ 형식 <span class="text-muted" style="font-weight:400;">(결과를 어떤 모양으로?)</span></label>
+          <input id="bldForm" type="text" placeholder="예: 4지선다, 정답과 해설 포함" oninput="updateBuilder()" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">④ 제약 <span class="text-muted" style="font-weight:400;">(조건, 금지사항)</span></label>
+          <input id="bldLimit" type="text" placeholder="예: 쉬운 말로, 200자 이내, 예시 1개 필수" oninput="updateBuilder()" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong>✨ 완성된 프롬프트</strong>
+        <button class="btn btn-sm" onclick="copyBuilder()">📋 복사</button>
+      </div>
+      <pre id="bldOutput" style="white-space:pre-wrap; background:var(--bg-100); padding:16px; border-radius:8px; font-family:inherit; font-size:14px; line-height:1.7; min-height:80px; color:var(--text-300);">왼쪽 칸을 채워보세요...</pre>
+    </div>
+  `;
+  updateBuilder();
+}
+function updateBuilder() {
+  const role = document.getElementById('bldRole')?.value.trim();
+  const task = document.getElementById('bldTask')?.value.trim();
+  const form = document.getElementById('bldForm')?.value.trim();
+  const limit = document.getElementById('bldLimit')?.value.trim();
+  const out = document.getElementById('bldOutput');
+  if (!out) return;
+  if (!role && !task && !form && !limit) {
+    out.textContent = '왼쪽 칸을 채워보세요...';
+    out.style.color = 'var(--text-300)';
+    return;
+  }
+  let txt = '';
+  if (role) txt += `당신은 ${role}입니다.\n\n`;
+  if (task) txt += `다음을 해주세요: ${task}\n\n`;
+  if (form) txt += `[형식]\n${form}\n\n`;
+  if (limit) txt += `[조건]\n${limit}`;
+  out.textContent = txt.trim();
+  out.style.color = 'var(--text-000)';
+}
+function copyBuilder() {
+  const txt = document.getElementById('bldOutput').textContent;
+  navigator.clipboard.writeText(txt).then(() => toast('복사되었어요 ✓'));
+}
+
+/* B1 — 데일리 챌린지 */
+const CHALLENGES = [
+  { q: '오늘 점심 메뉴를 5개 추천받는 프롬프트를 작성하세요.', hint: '역할(영양사?)과 조건(예산, 시간)을 넣으면 좋아요.' },
+  { q: '학생 생활기록부 문장을 다듬는 프롬프트를 작성하세요.', hint: '원문을 주고, 톤·길이 조건을 명시해 보세요.' },
+  { q: '이메일 제목을 10개 뽑아달라는 프롬프트를 작성하세요.', hint: '대상 독자와 목적을 구체적으로.' },
+  { q: '회의록을 3줄 요약하는 프롬프트를 작성하세요.', hint: '형식(불릿? 문장?)을 지정하세요.' },
+  { q: '학생 질문에 대한 모범 답변을 만드는 프롬프트를 작성하세요.', hint: '학년과 난이도를 명시해보세요.' },
+  { q: '자기소개서 첨삭 프롬프트를 작성하세요.', hint: '역할을 "입학 사정관"으로 지정하면 관점이 달라져요.' },
+  { q: '수업 도입부 3분 아이스브레이킹 아이디어 프롬프트.', hint: '학년, 과목, 인원을 넣어보세요.' }
+];
+function renderToolChallenge(el) {
+  const day = Math.floor(Date.now() / 86400000);
+  const idx = day % CHALLENGES.length;
+  const c = CHALLENGES[idx];
+  const key = `challenge_${day}`;
+  const done = localStorage.getItem(key);
+  el.innerHTML = toolHeader('🏆', '데일리 챌린지', '매일 바뀌는 오늘의 프롬프트 과제예요.') + `
+    <div class="card" style="border-color: var(--accent-brand);">
+      <div style="font-size:12px; color:var(--accent-brand); font-weight:600; margin-bottom:8px;">📅 오늘의 챌린지</div>
+      <h2 style="margin-bottom:16px;">${c.q}</h2>
+      <div class="text-muted" style="font-size:13px; margin-bottom:16px;">💡 힌트: ${c.hint}</div>
+      <textarea id="chlAnswer" placeholder="여기에 프롬프트를 작성해 보세요..." style="width:100%; min-height:140px; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit; resize:vertical;">${done || ''}</textarea>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="submitChallenge(${day})">${done ? '수정 저장' : '제출 ✓'}</button>
+        <button class="btn btn-sm" onclick="copyChallenge()">📋 복사</button>
+      </div>
+      ${done ? '<div style="margin-top:12px; color:var(--accent-brand); font-weight:600;">✅ 오늘의 챌린지 완료!</div>' : ''}
+    </div>
+    <div class="card mt-4">
+      <strong>💭 스스로 체크</strong>
+      <ul style="margin-top:8px; padding-left:20px; color:var(--text-300); font-size:14px; line-height:1.8;">
+        <li>역할을 지정했나요?</li>
+        <li>과제가 구체적인가요?</li>
+        <li>결과 형식을 명시했나요?</li>
+        <li>조건이나 제약을 넣었나요?</li>
+      </ul>
+    </div>
+  `;
+}
+function submitChallenge(day) {
+  const v = document.getElementById('chlAnswer').value.trim();
+  if (!v) return toast('프롬프트를 먼저 작성해주세요');
+  localStorage.setItem(`challenge_${day}`, v);
+  toast('저장되었어요 ✓');
+  renderToolChallenge(document.getElementById('toolContent'));
+}
+function copyChallenge() {
+  const v = document.getElementById('chlAnswer').value;
+  navigator.clipboard.writeText(v).then(() => toast('복사되었어요 ✓'));
+}
+
+/* B2 — 프롬프트 대결 */
+const BATTLES = [
+  {
+    topic: '독서 감상문 쓰기 도움',
+    a: '독서 감상문 써줘',
+    b: '당신은 중학교 국어 교사입니다. 학생이 『어린 왕자』를 읽고 쓴 감상문 초안입니다. 표현이 서툰 부분을 지적하고, 각각 2가지 대안 문장을 제시해 주세요. 학생이 이해할 수 있는 쉬운 말로요.',
+    winner: 'b',
+    why: 'B는 역할·대상·과제·형식·톤이 모두 명확합니다. A는 "써줘"만 있어 Claude가 추측에 의존해야 해요.'
+  },
+  {
+    topic: '시험 문제 검토',
+    a: '이 시험 문제 잘 만들어졌어? 봐줘',
+    b: '고등학교 1학년 수학 중간고사 문제입니다. 다음 기준으로 검토해 주세요: ①난이도 분포 ②출제 의도 명확성 ③오답 보기의 매력도. 문제 번호별로 표로 정리해 주세요.',
+    winner: 'b',
+    why: 'B는 검토 기준을 3가지로 명시하고, 표 형식을 지정했습니다. A는 "잘"의 기준이 없어 답변이 뭉뚱그려집니다.'
+  },
+  {
+    topic: '학부모 문자 작성',
+    a: '학부모한테 보낼 문자 써줘',
+    b: '학부모에게 수학여행 집합 시간 변경을 알리는 문자입니다. 200자 이내, 정중한 톤, 변경 사유와 새 시간을 포함해 주세요.',
+    winner: 'b',
+    why: 'B는 대상·목적·길이·톤·필수 내용을 모두 지정했어요. A는 무엇을 알리는 문자인지조차 모릅니다.'
+  },
+  {
+    topic: '쉬는 시간 활동',
+    a: '학생들 지루해하는데 뭐 시켜볼까',
+    b: '중학교 2학년 25명, 5분짜리 교실에서 할 수 있는 분위기 전환 활동 3가지 추천해 주세요. 준비물이 없어야 하고, 조용한 학생도 참여 가능해야 합니다.',
+    winner: 'b',
+    why: 'B는 대상·시간·조건·인원·제약을 명시합니다. 구체적일수록 실용적인 답이 나와요.'
+  }
+];
+let battleState = { idx: 0, choice: null };
+function renderToolBattle(el) {
+  const b = BATTLES[battleState.idx];
+  el.innerHTML = toolHeader('⚔️', '프롬프트 대결', 'A와 B 중 더 나은 프롬프트를 골라보세요.') + `
+    <div class="card">
+      <div style="font-size:12px; color:var(--text-400); margin-bottom:8px;">📝 주제</div>
+      <h3 style="margin-bottom:20px;">${b.topic}</h3>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+        <div class="card ${battleState.choice === 'a' ? 'battle-selected' : ''}" style="cursor:pointer; ${battleState.choice === 'a' ? 'border-color:var(--accent-brand);' : ''}" onclick="pickBattle('a')">
+          <div style="font-weight:700; color:var(--accent-brand); margin-bottom:8px;">A</div>
+          <div style="font-size:14px; line-height:1.6;">${b.a}</div>
+        </div>
+        <div class="card ${battleState.choice === 'b' ? 'battle-selected' : ''}" style="cursor:pointer; ${battleState.choice === 'b' ? 'border-color:var(--accent-brand);' : ''}" onclick="pickBattle('b')">
+          <div style="font-weight:700; color:var(--accent-brand); margin-bottom:8px;">B</div>
+          <div style="font-size:14px; line-height:1.6;">${b.b}</div>
+        </div>
+      </div>
+      ${battleState.choice ? `
+        <div class="card mt-4" style="background:var(--bg-100);">
+          <strong>${battleState.choice === b.winner ? '🎉 정답!' : '🤔 다시 생각해볼까요?'}</strong>
+          <p class="mt-2" style="font-size:14px; line-height:1.7;"><strong>정답: ${b.winner.toUpperCase()}</strong><br>${b.why}</p>
+        </div>
+      ` : '<p class="text-muted mt-4" style="text-align:center;">둘 중 하나를 클릭해 주세요.</p>'}
+      <div style="display:flex; justify-content:space-between; margin-top:16px;">
+        <button class="btn btn-sm" onclick="battleNav(-1)" ${battleState.idx === 0 ? 'disabled' : ''}>← 이전</button>
+        <span class="text-muted" style="font-size:13px;">${battleState.idx + 1} / ${BATTLES.length}</span>
+        <button class="btn btn-sm" onclick="battleNav(1)" ${battleState.idx === BATTLES.length - 1 ? 'disabled' : ''}>다음 →</button>
+      </div>
+    </div>
+  `;
+}
+function pickBattle(c) { battleState.choice = c; renderToolBattle(document.getElementById('toolContent')); }
+function battleNav(d) {
+  battleState.idx = Math.max(0, Math.min(BATTLES.length - 1, battleState.idx + d));
+  battleState.choice = null;
+  renderToolBattle(document.getElementById('toolContent'));
+}
+
+/* B3 — 대화 시뮬레이터 */
+const SIMULATOR_SCRIPTS = [
+  {
+    scenario: '학생 생활기록부 문장 다듬기',
+    goodKeywords: ['역할', '선생', '문장', '다듬', '수정', '고등', '중학', '학년'],
+    badResponse: '좋은 질문입니다! 생활기록부는 학생의 학교 생활을 기록하는 중요한 문서입니다...',
+    goodResponse: '네, 알려주신 원문 기반으로 다듬은 3가지 버전을 제안드립니다:\n\n1. [신뢰성 강조] "꾸준한 성실함이 돋보이며..."\n2. [성장 강조] "학년 초 대비 뚜렷한 향상을 보이며..."\n3. [구체 행동] "학급 활동에서 주도적 역할을 맡아..."'
+  },
+  {
+    scenario: '수업 도입부 아이디어',
+    goodKeywords: ['학년', '과목', '분', '인원', '수업', '도입', '아이디어'],
+    badResponse: '수업 도입부는 학생들의 흥미를 끄는 것이 중요합니다. 다양한 방법이 있습니다...',
+    goodResponse: '5분 도입부 아이디어 3가지:\n\n1. 생활 속 질문: "오늘 아침에 ~한 적 있나요?"\n2. 미니 퀴즈: 칠판에 키워드 3개 적고 맞추기\n3. 1분 영상: 관련 뉴스 클립 재생 후 한 줄 소감'
+  }
+];
+let simState = { idx: 0, history: [] };
+function renderToolSimulator(el) {
+  const s = SIMULATOR_SCRIPTS[simState.idx];
+  el.innerHTML = toolHeader('💬', '대화 시뮬레이터', '실제 Claude처럼 반응해요. 구체적일수록 좋은 답이 나와요.') + `
+    <div class="card">
+      <div style="font-size:12px; color:var(--accent-brand); font-weight:600; margin-bottom:8px;">🎯 시나리오</div>
+      <h3 style="margin-bottom:16px;">${s.scenario}</h3>
+      <div id="simHistory" style="max-height:360px; overflow-y:auto; margin-bottom:12px;">
+        ${simState.history.map(h => `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:12px; color:var(--text-400); margin-bottom:4px;">${h.role === 'user' ? '👤 나' : '🤖 Claude (시뮬)'}</div>
+            <div style="background:${h.role === 'user' ? 'var(--bg-100)' : 'var(--bg-200)'}; padding:12px; border-radius:10px; white-space:pre-wrap; font-size:14px; line-height:1.6;">${h.text}</div>
+          </div>
+        `).join('')}
+      </div>
+      <textarea id="simInput" placeholder="프롬프트를 작성해 보세요..." style="width:100%; min-height:100px; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="simSend()">보내기</button>
+        <button class="btn btn-sm" onclick="simReset()">초기화</button>
+        <div style="flex:1;"></div>
+        <button class="btn btn-sm" onclick="simNav(-1)" ${simState.idx === 0 ? 'disabled' : ''}>← 이전 시나리오</button>
+        <button class="btn btn-sm" onclick="simNav(1)" ${simState.idx === SIMULATOR_SCRIPTS.length - 1 ? 'disabled' : ''}>다음 시나리오 →</button>
+      </div>
+    </div>
+  `;
+}
+function simSend() {
+  const v = document.getElementById('simInput').value.trim();
+  if (!v) return;
+  const s = SIMULATOR_SCRIPTS[simState.idx];
+  const score = s.goodKeywords.filter(k => v.includes(k)).length;
+  const isGood = score >= 3;
+  simState.history.push({ role: 'user', text: v });
+  simState.history.push({ role: 'claude', text: isGood ? s.goodResponse + `\n\n✨ (구체적인 프롬프트라서 실용적인 답이 나왔어요)` : s.badResponse + `\n\n⚠️ (프롬프트가 뭉뚱그려져서 답도 일반론이 됐어요. 역할·대상·형식을 넣어보세요)` });
+  renderToolSimulator(document.getElementById('toolContent'));
+}
+function simReset() { simState.history = []; renderToolSimulator(document.getElementById('toolContent')); }
+function simNav(d) {
+  simState.idx = Math.max(0, Math.min(SIMULATOR_SCRIPTS.length - 1, simState.idx + d));
+  simState.history = [];
+  renderToolSimulator(document.getElementById('toolContent'));
+}
+
+/* B4 — 리팩토링 연습 */
+const REFACTOR_EXERCISES = [
+  { bad: '수행평가 채점 기준 만들어줘', tips: ['과목/학년', '평가 항목', '배점', '형식(표/루브릭)'] },
+  { bad: '학생한테 할 말 써줘', tips: ['상황(칭찬/지적/격려)', '학생 배경', '톤', '길이'] },
+  { bad: '문제 만들어', tips: ['과목/단원', '난이도', '문항 수', '유형(객관식/서술형)'] },
+  { bad: '글 요약해', tips: ['원문 제공', '요약 길이(줄 수)', '대상 독자', '관점'] }
+];
+let refState = { idx: 0 };
+function renderToolRefactor(el) {
+  const r = REFACTOR_EXERCISES[refState.idx];
+  const saved = localStorage.getItem(`refactor_${refState.idx}`) || '';
+  el.innerHTML = toolHeader('🔧', '리팩토링 연습', '엉성한 프롬프트를 좋은 프롬프트로 다시 쓰는 연습이에요.') + `
+    <div class="card" style="background:var(--bg-100); border-color:var(--state-warning);">
+      <div style="font-size:12px; color:var(--state-warning); font-weight:600; margin-bottom:8px;">❌ 개선이 필요한 프롬프트</div>
+      <div style="font-size:15px;">"${r.bad}"</div>
+    </div>
+    <div class="card mt-4">
+      <div style="font-size:12px; color:var(--accent-brand); font-weight:600; margin-bottom:8px;">✨ 이렇게 다시 써보세요</div>
+      <div style="font-size:13px; color:var(--text-300); margin-bottom:12px;">힌트 — 다음 요소들을 넣어보세요:</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+        ${r.tips.map(t => `<span style="padding:4px 10px; background:var(--bg-200); border-radius:12px; font-size:12px;">${t}</span>`).join('')}
+      </div>
+      <textarea id="refInput" placeholder="개선된 프롬프트를 여기에 작성하세요..." style="width:100%; min-height:160px; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit;">${saved}</textarea>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="refSave()">저장</button>
+        <button class="btn btn-sm" onclick="refCheck()">자가 점검</button>
+        <div style="flex:1;"></div>
+        <button class="btn btn-sm" onclick="refNav(-1)" ${refState.idx === 0 ? 'disabled' : ''}>← 이전</button>
+        <span class="text-muted" style="padding:6px 8px; font-size:13px;">${refState.idx + 1} / ${REFACTOR_EXERCISES.length}</span>
+        <button class="btn btn-sm" onclick="refNav(1)" ${refState.idx === REFACTOR_EXERCISES.length - 1 ? 'disabled' : ''}>다음 →</button>
+      </div>
+      <div id="refFeedback" style="margin-top:12px;"></div>
+    </div>
+  `;
+}
+function refSave() {
+  const v = document.getElementById('refInput').value.trim();
+  localStorage.setItem(`refactor_${refState.idx}`, v);
+  toast('저장되었어요 ✓');
+}
+function refCheck() {
+  const v = document.getElementById('refInput').value.trim();
+  const r = REFACTOR_EXERCISES[refState.idx];
+  const fb = document.getElementById('refFeedback');
+  if (v.length < 30) { fb.innerHTML = '<div style="color:var(--state-warning);">너무 짧아요. 최소 30자 이상 작성해 주세요.</div>'; return; }
+  const bonusWords = ['형식', '조건', '예시', '학년', '톤', '길이', '배점', '대상'];
+  const hits = bonusWords.filter(w => v.includes(w)).length;
+  fb.innerHTML = `
+    <div class="card" style="background:var(--bg-100);">
+      <div><strong>자가 점검 결과</strong></div>
+      <div class="mt-2" style="font-size:14px;">글자 수: ${v.length}자 · 핵심 키워드 포함: ${hits}/${bonusWords.length}</div>
+      <div class="mt-2" style="font-size:14px; color:var(--text-300);">${hits >= 4 ? '✅ 훌륭해요! 구체적인 프롬프트입니다.' : hits >= 2 ? '🟡 괜찮아요. 조금 더 구체화할 수 있어요.' : '🔴 조건과 형식을 더 명시해 보세요.'}</div>
+    </div>
+  `;
+}
+function refNav(d) {
+  refState.idx = Math.max(0, Math.min(REFACTOR_EXERCISES.length - 1, refState.idx + d));
+  renderToolRefactor(document.getElementById('toolContent'));
+}
+
+/* ============================================================
+   배치 3 — 개인화·공유
+   ============================================================ */
+
+/* D1 — 프롬프트 카드 만들기 */
+function renderToolCard(el) {
+  el.innerHTML = toolHeader('🎴', '프롬프트 카드 만들기', '내가 만든 좋은 프롬프트를 카드로 만들어 공유해 보세요.') + `
+    <div class="card">
+      <div style="display:grid; gap:12px;">
+        <input id="cardTitle" type="text" placeholder="제목 (예: 독서 감상문 첨삭용)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        <textarea id="cardPrompt" placeholder="프롬프트 본문..." style="width:100%; min-height:140px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit;"></textarea>
+        <input id="cardTag" type="text" placeholder="태그 (예: 국어, 첨삭)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        <button class="btn btn-primary" onclick="previewCard()">카드 미리보기 →</button>
+      </div>
+    </div>
+    <div id="cardPreview" class="mt-4"></div>
+  `;
+}
+function previewCard() {
+  const t = document.getElementById('cardTitle').value.trim() || '제목 없음';
+  const p = document.getElementById('cardPrompt').value.trim();
+  const tag = document.getElementById('cardTag').value.trim();
+  if (!p) return toast('프롬프트를 작성해 주세요');
+  const author = state.userName || '익명';
+  const el = document.getElementById('cardPreview');
+  el.innerHTML = `
+    <div class="card" style="background:linear-gradient(135deg, var(--bg-100), var(--bg-000)); border:2px solid var(--accent-brand);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:12px; color:var(--accent-brand); font-weight:700;">📇 PROMPT CARD</div>
+        <div style="font-size:11px; color:var(--text-400);">by ${author}</div>
+      </div>
+      <h2 style="margin-bottom:12px;">${t}</h2>
+      ${tag ? `<div style="margin-bottom:12px;"><span style="padding:4px 10px; background:var(--accent-brand); color:white; border-radius:12px; font-size:11px; font-weight:600;">#${tag}</span></div>` : ''}
+      <pre style="white-space:pre-wrap; background:var(--bg-200); padding:14px; border-radius:8px; font-family:inherit; font-size:13px; line-height:1.6;">${p}</pre>
+      <div style="margin-top:12px; font-size:11px; color:var(--text-400); text-align:right;">— 바이브 코딩 자기주도 연수</div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-primary" onclick="copyCardText()">📋 카드 텍스트 복사</button>
+      <button class="btn btn-sm" onclick="saveCardToGallery()">💾 갤러리에 저장</button>
+    </div>
+  `;
+}
+function copyCardText() {
+  const t = document.getElementById('cardTitle').value.trim();
+  const p = document.getElementById('cardPrompt').value.trim();
+  const tag = document.getElementById('cardTag').value.trim();
+  const txt = `📇 ${t}\n${tag ? `#${tag}\n` : ''}\n${p}\n\n— by ${state.userName || '익명'}`;
+  navigator.clipboard.writeText(txt).then(() => toast('카드가 복사되었어요 ✓'));
+}
+function saveCardToGallery() {
+  const t = document.getElementById('cardTitle').value.trim() || '제목 없음';
+  const p = document.getElementById('cardPrompt').value.trim();
+  const tag = document.getElementById('cardTag').value.trim();
+  if (!p) return;
+  state.galleryItems = state.galleryItems || [];
+  state.galleryItems.unshift({ id: Date.now(), type: 'card', title: t, prompt: p, tag, date: new Date().toISOString().slice(0, 10) });
+  saveState();
+  toast('갤러리에 저장되었어요 ✓');
+}
+
+/* D2 — 결과물 갤러리 */
+function renderToolGallery(el) {
+  const items = state.galleryItems || [];
+  el.innerHTML = toolHeader('🖼️', '결과물 갤러리', '내가 만든 프롬프트와 결과물을 모아보세요.') + `
+    <div class="card">
+      <div style="display:grid; gap:10px;">
+        <input id="glTitle" type="text" placeholder="제목" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        <input id="glLink" type="text" placeholder="링크 또는 설명 (선택)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
+        <textarea id="glNote" placeholder="메모..." style="width:100%; min-height:80px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit;"></textarea>
+        <button class="btn btn-primary" onclick="addGalleryItem()">+ 추가</button>
+      </div>
+    </div>
+    <h3 class="mt-6 mb-3">📦 저장된 항목 (${items.length})</h3>
+    <div style="display:grid; gap:12px;">
+      ${items.length === 0 ? '<div class="card text-muted" style="text-align:center;">아직 저장된 항목이 없어요.</div>' : items.map(it => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:start; gap:12px;">
+            <div style="flex:1;">
+              <div style="font-size:11px; color:var(--text-400); margin-bottom:4px;">${it.date} · ${it.type === 'card' ? '📇 카드' : '📎 링크'}</div>
+              <div style="font-weight:600; margin-bottom:6px;">${it.title}</div>
+              ${it.tag ? `<span style="padding:2px 8px; background:var(--bg-200); border-radius:10px; font-size:11px;">#${it.tag}</span>` : ''}
+              ${it.prompt ? `<pre style="white-space:pre-wrap; background:var(--bg-100); padding:10px; border-radius:6px; font-family:inherit; font-size:12px; margin-top:8px; line-height:1.5;">${it.prompt}</pre>` : ''}
+              ${it.link ? `<div style="margin-top:8px; font-size:13px; word-break:break-all;">🔗 ${it.link}</div>` : ''}
+              ${it.note ? `<div style="margin-top:8px; font-size:13px; color:var(--text-300);">${it.note}</div>` : ''}
+            </div>
+            <button class="btn btn-sm" onclick="removeGalleryItem(${it.id})">삭제</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function addGalleryItem() {
+  const t = document.getElementById('glTitle').value.trim();
+  const l = document.getElementById('glLink').value.trim();
+  const n = document.getElementById('glNote').value.trim();
+  if (!t) return toast('제목을 입력해주세요');
+  state.galleryItems = state.galleryItems || [];
+  state.galleryItems.unshift({ id: Date.now(), type: 'link', title: t, link: l, note: n, date: new Date().toISOString().slice(0, 10) });
+  saveState();
+  renderToolGallery(document.getElementById('toolContent'));
+  toast('추가되었어요 ✓');
+}
+function removeGalleryItem(id) {
+  state.galleryItems = (state.galleryItems || []).filter(i => i.id !== id);
+  saveState();
+  renderToolGallery(document.getElementById('toolContent'));
+}
+
+/* E1 — 내 약점 리포트 */
+function renderToolWeakness(el) {
+  const scores = state.scores || {};
+  const missions = state.completedMissions || [];
+  const gradeEntries = Object.entries(scores);
+  const avg = gradeEntries.length ? gradeEntries.reduce((a, [, v]) => a + (v.score || 0), 0) / gradeEntries.length : 0;
+  const weakAreas = [];
+  if (avg < 60 && gradeEntries.length) weakAreas.push({ label: '프롬프트 기본 구조', tip: '역할·과제·형식·제약 4가지를 의식적으로 넣어 보세요.', link: 'builder' });
+  if (missions.length < 4) weakAreas.push({ label: '미션 완료율', tip: `아직 완료하지 않은 미션이 ${4 - missions.length}개 있어요.`, link: 'hub' });
+  if (gradeEntries.length === 0) weakAreas.push({ label: '실전 경험', tip: '프롬프트 대결과 리팩토링 연습을 해보세요.', link: 'battle' });
+  const refCount = REFACTOR_EXERCISES.filter((_, i) => localStorage.getItem(`refactor_${i}`)).length;
+  if (refCount < 2) weakAreas.push({ label: '리팩토링 경험', tip: `리팩토링 연습 ${refCount}/${REFACTOR_EXERCISES.length} 완료. 더 해보세요.`, link: 'refactor' });
+  if (weakAreas.length === 0) weakAreas.push({ label: '모든 항목 우수', tip: '훌륭해요! 데일리 챌린지로 유지하세요.', link: 'challenge' });
+
+  el.innerHTML = toolHeader('📊', '내 약점 리포트', '현재 학습 상태를 분석해 드려요.') + `
+    <div class="card">
+      <h3 style="margin-bottom:16px;">📈 학습 요약</h3>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+        <div class="card" style="text-align:center; padding:16px;">
+          <div style="font-size:24px; font-weight:700; color:var(--accent-brand);">${missions.length}/4</div>
+          <div style="font-size:12px; color:var(--text-400);">완료 미션</div>
+        </div>
+        <div class="card" style="text-align:center; padding:16px;">
+          <div style="font-size:24px; font-weight:700; color:var(--accent-brand);">${Math.round(avg)}점</div>
+          <div style="font-size:12px; color:var(--text-400);">평균 점수</div>
+        </div>
+        <div class="card" style="text-align:center; padding:16px;">
+          <div style="font-size:24px; font-weight:700; color:var(--accent-brand);">${refCount}</div>
+          <div style="font-size:12px; color:var(--text-400);">리팩토링 완료</div>
+        </div>
+      </div>
+    </div>
+    <h3 class="mt-6 mb-3">🎯 추천 학습</h3>
+    <div style="display:grid; gap:12px;">
+      ${weakAreas.map(w => `
+        <div class="card">
+          <div style="font-weight:600; margin-bottom:6px;">📌 ${w.label}</div>
+          <div class="text-muted" style="font-size:14px; margin-bottom:10px;">${w.tip}</div>
+          <button class="btn btn-sm btn-primary" onclick="navigate('tool', '${w.link}')">바로 가기 →</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* E2 — 과목별 심화 사례 */
+function renderToolSubject(el) {
+  const subj = state.subject || '기타';
+  const subjectMap = {
+    '국어': '교무',
+    '영어': '수업',
+    '수학': '수업',
+    '과학': '수업',
+    '사회': '수업',
+    '예체능': '수업',
+    '정보': '수업',
+    '기타': '일반'
+  };
+  const filtered = TOOL_DATA.templates.filter(t => t.q.includes(subj) || t.a.includes(subj));
+  const related = filtered.length ? filtered : TOOL_DATA.templates.slice(0, 5);
+  el.innerHTML = toolHeader('📚', '과목별 심화 사례', `내 과목: ${subj}`) + `
+    <div class="card" style="background:var(--bg-100);">
+      <strong>${subj} 선생님을 위한 추천 프롬프트</strong>
+      <p class="text-muted mt-2" style="font-size:13px;">설문에서 선택한 과목 기반으로 관련 사례를 모았어요.</p>
+    </div>
+    <div style="display:grid; gap:12px; margin-top:16px;">
+      ${related.map((t, i) => `
+        <div class="card">
+          <div style="font-size:11px; color:var(--accent-brand); font-weight:700; margin-bottom:6px;">${t.cat}</div>
+          <div style="font-weight:600; margin-bottom:8px;">❓ ${t.q}</div>
+          <pre style="white-space:pre-wrap; background:var(--bg-100); padding:12px; border-radius:8px; font-family:inherit; font-size:13px; line-height:1.6;">${t.a}</pre>
+          <button class="btn btn-sm mt-3" onclick="copyText(\`${t.a.replace(/`/g, '\\`')}\`)">📋 복사</button>
+        </div>
+      `).join('')}
+    </div>
+    <div class="card mt-4">
+      <strong>💡 과목별 팁</strong>
+      <ul style="margin-top:8px; padding-left:20px; font-size:14px; line-height:1.8; color:var(--text-300);">
+        <li>과목 전문 용어를 프롬프트에 포함시키면 답변이 정확해져요</li>
+        <li>학년을 명시하면 난이도가 맞춰져요</li>
+        <li>교육과정 성취기준을 언급하면 체계적인 답이 나와요</li>
+      </ul>
+    </div>
+  `;
+}
+function copyText(t) { navigator.clipboard.writeText(t).then(() => toast('복사되었어요 ✓')); }
+
+/* E3 — 학습 시간 기록 */
+let studyTimer = { start: null, interval: null };
+function renderToolStudytime(el) {
+  const sessions = state.studySessions || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const todayTotal = sessions.filter(s => s.date === today).reduce((a, s) => a + s.seconds, 0);
+  const allTotal = sessions.reduce((a, s) => a + s.seconds, 0);
+  const fmt = (sec) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0 ? `${h}시간 ${m}분` : m > 0 ? `${m}분 ${s}초` : `${s}초`;
+  };
+  el.innerHTML = toolHeader('⏱️', '학습 시간 기록', '공부한 시간을 기록하고 꾸준함을 확인해 보세요.') + `
+    <div class="card" style="text-align:center;">
+      <div style="font-size:12px; color:var(--text-400); margin-bottom:8px;">현재 세션</div>
+      <div id="timerDisplay" style="font-size:48px; font-weight:700; color:var(--accent-brand); font-variant-numeric: tabular-nums;">00:00</div>
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:16px;">
+        <button id="timerStart" class="btn btn-primary" onclick="startTimer()">▶ 시작</button>
+        <button id="timerStop" class="btn" onclick="stopTimer()" disabled>■ 중지 및 저장</button>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:16px;">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:11px; color:var(--text-400);">오늘</div>
+        <div style="font-size:22px; font-weight:700; margin-top:4px;">${fmt(todayTotal)}</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:11px; color:var(--text-400);">전체</div>
+        <div style="font-size:22px; font-weight:700; margin-top:4px;">${fmt(allTotal)}</div>
+      </div>
+    </div>
+    <h3 class="mt-6 mb-3">📅 최근 기록</h3>
+    <div class="card">
+      ${sessions.length === 0 ? '<div class="text-muted" style="text-align:center;">아직 기록이 없어요.</div>' : `
+        <div style="display:grid; gap:8px;">
+          ${sessions.slice(0, 10).map(s => `
+            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px;">
+              <span>${s.date}</span>
+              <span style="font-weight:600;">${fmt(s.seconds)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+  if (studyTimer.start) updateTimerDisplay();
+}
+function startTimer() {
+  studyTimer.start = Date.now();
+  document.getElementById('timerStart').disabled = true;
+  document.getElementById('timerStop').disabled = false;
+  studyTimer.interval = setInterval(updateTimerDisplay, 1000);
+}
+function updateTimerDisplay() {
+  if (!studyTimer.start) return;
+  const el = document.getElementById('timerDisplay');
+  if (!el) return;
+  const sec = Math.floor((Date.now() - studyTimer.start) / 1000);
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function stopTimer() {
+  if (!studyTimer.start) return;
+  const sec = Math.floor((Date.now() - studyTimer.start) / 1000);
+  clearInterval(studyTimer.interval);
+  studyTimer = { start: null, interval: null };
+  if (sec < 5) { toast('너무 짧아요 (5초 이상)'); renderToolStudytime(document.getElementById('toolContent')); return; }
+  state.studySessions = state.studySessions || [];
+  state.studySessions.unshift({ date: new Date().toISOString().slice(0, 10), seconds: sec });
+  saveState();
+  toast(`${sec}초 기록되었어요 ✓`);
+  renderToolStudytime(document.getElementById('toolContent'));
 }
 
 /* INIT */
