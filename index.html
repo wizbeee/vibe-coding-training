@@ -1086,6 +1086,10 @@ p { color: var(--text-200); }
       <span class="nav-icon">📥</span>
       <span>설치 가이드</span>
     </div>
+    <div class="nav-item" data-nav="tabguide" onclick="navigate('tool', 'tabguide')">
+      <span class="nav-icon">👀</span>
+      <span>채팅 vs 코드 탭</span>
+    </div>
     <div class="nav-item" data-nav="survey" onclick="navigate('survey')">
       <span class="nav-icon">📋</span>
       <span>간단 설문</span>
@@ -1225,6 +1229,18 @@ p { color: var(--text-200); }
           <label for="installDone">Claude 데스크탑 앱을 설치하고 로그인했어요</label>
         </div>
 
+        <div class="card mt-6" style="background:rgba(59,130,246,0.08); border:2px solid #3b82f6;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <span style="font-size:24px;">👀</span>
+            <div style="font-weight:700;">설치 후 — 꼭 봐주세요</div>
+          </div>
+          <p style="margin:0; font-size:14px; line-height:1.7;">
+            Claude 앱을 처음 열면 <b>위쪽에 탭이 3개</b> 있어요 (채팅 · Cowork · 코드).<br>
+            우리는 <b>"채팅"</b>과 <b>"코드"</b> 두 개만 쓸 거예요. 어떤 일에 어떤 탭을 써야 하는지 미리 보고 오세요!
+          </p>
+          <button class="btn btn-primary mt-4" onclick="navigate('tool', 'tabguide')">🧭 채팅 vs 코드 탭 가이드 보기 →</button>
+        </div>
+
         <div class="flex gap-2" style="justify-content: space-between; margin-top: 24px;">
           <button class="btn" onclick="navigate('welcome')">← 이전</button>
           <button class="btn btn-primary" id="installNext" disabled onclick="navigate('survey')">설문으로 →</button>
@@ -1256,6 +1272,7 @@ p { color: var(--text-200); }
           <div>
             <div class="mission-num" id="missionNum">미션 1</div>
             <h1 id="missionTitle">첫 대화</h1>
+            <div id="missionTabBadge" style="margin-top:6px;"></div>
           </div>
         </div>
 
@@ -1597,11 +1614,61 @@ function finishSurvey() {
 
 /* MISSION HUB */
 const MISSIONS_META = [
-  { id: 1, icon: "💬", num: "미션 1", title: "첫 대화", desc: "Claude에게 가장 단순한 걸 요청해서 결과 받기", time: "약 10분", level: "★☆☆" },
-  { id: 2, icon: "⚡", num: "미션 2", title: "조건 붙여 요청하기", desc: "역할·형식·제약을 명시해서 정밀하게 요청하기", time: "약 15분", level: "★★☆" },
-  { id: 3, icon: "🔧", num: "미션 3", title: "엉뚱한 결과 대처하기", desc: "의도와 다른 결과가 나왔을 때 회복하는 기술", time: "약 20분", level: "★★★" },
-  { id: 4, icon: "🚀", num: "미션 4", title: "자유 제작", desc: "배운 것을 총동원해서 진짜 내 도구 만들기", time: "약 30분", level: "★★★" },
+  { id: 1, icon: "💬", num: "미션 1", title: "첫 대화", desc: "Claude에게 가장 단순한 걸 요청해서 결과 받기", time: "약 10분", level: "★☆☆", tab: "chat" },
+  { id: 2, icon: "⚡", num: "미션 2", title: "조건 붙여 요청하기", desc: "역할·형식·제약을 명시해서 정밀하게 요청하기", time: "약 15분", level: "★★☆", tab: "chat" },
+  { id: 3, icon: "🔧", num: "미션 3", title: "엉뚱한 결과 대처하기", desc: "의도와 다른 결과가 나왔을 때 회복하는 기술", time: "약 20분", level: "★★★", tab: "chat" },
+  { id: 4, icon: "🚀", num: "미션 4", title: "자유 제작", desc: "배운 것을 총동원해서 진짜 내 도구 만들기", time: "약 30분", level: "★★★", tab: "code" },
 ];
+
+function tabBadge(tab) {
+  if (tab === 'chat') return '<span style="display:inline-block; padding:3px 10px; background:rgba(59,130,246,0.15); color:#3b82f6; border-radius:10px; font-size:11px; font-weight:700;">💬 채팅 탭</span>';
+  if (tab === 'code') return '<span style="display:inline-block; padding:3px 10px; background:rgba(168,85,247,0.15); color:#a855f7; border-radius:10px; font-size:11px; font-weight:700;">⌨️ 코드 탭</span>';
+  return '';
+}
+
+function tabHelpBox(tab) {
+  if (tab === 'chat') {
+    return `
+      <div class="card" style="background:rgba(59,130,246,0.08); border:2px solid #3b82f6; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <span style="font-size:24px;">💬</span>
+          <div style="font-weight:700; color:#3b82f6;">이 미션은 "채팅" 탭에서 해요</div>
+        </div>
+        <ol style="margin:0; padding-left:22px; font-size:13px; line-height:2; color:var(--text-300);">
+          <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+          <li>화면 <b>맨 위쪽</b>에서 <b>"채팅"</b> 글자를 한 번 클릭해요.</li>
+          <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
+          <li>Claude의 답이 글로 나오면 끝이에요.</li>
+        </ol>
+        <div style="margin-top:10px; font-size:12px;">
+          <a onclick="navigate('tool', 'tabguide')" style="color:#3b82f6; cursor:pointer; text-decoration:underline;">🧭 더 자세히 알고 싶다면 "채팅 vs 코드 탭" 가이드 보기</a>
+        </div>
+      </div>
+    `;
+  }
+  if (tab === 'code') {
+    return `
+      <div class="card" style="background:rgba(168,85,247,0.08); border:2px solid #a855f7; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <span style="font-size:24px;">⌨️</span>
+          <div style="font-weight:700; color:#a855f7;">이 미션은 "코드" 탭에서 해요</div>
+        </div>
+        <ol style="margin:0; padding-left:22px; font-size:13px; line-height:2; color:var(--text-300);">
+          <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+          <li>화면 <b>맨 위쪽</b>에서 <b>"코드"</b> 글자를 한 번 클릭해요. (채팅 옆에 있어요.)</li>
+          <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
+          <li><b>10초~1분 기다려요.</b> Claude가 코드를 만들어요.</li>
+          <li>오른쪽이나 가운데에 <b>실제로 작동하는 화면</b>이 떠요. 직접 클릭해보세요!</li>
+          <li>이상하면 다시 채팅창에 <b>"○○ 부분을 △△로 바꿔줘"</b>라고 말해요.</li>
+        </ol>
+        <div style="margin-top:10px; font-size:12px;">
+          <a onclick="navigate('tool', 'tabguide')" style="color:#a855f7; cursor:pointer; text-decoration:underline;">🧭 더 자세히 알고 싶다면 "채팅 vs 코드 탭" 가이드 보기</a>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
 
 function renderHub() {
   renderSidebarMissions();
@@ -1629,6 +1696,7 @@ function renderHub() {
           <div class="mission-meta">
             <span>⏱ ${m.time}</span>
             <span>${m.level}</span>
+            ${tabBadge(m.tab)}
             ${done ? '<span style="color:var(--success)">✓ 완료</span>' : ''}
             ${locked ? '<span>🔒 잠김</span>' : ''}
           </div>
@@ -2109,6 +2177,7 @@ function renderMission() {
   const meta = MISSIONS_META[id - 1];
   document.getElementById('missionNum').textContent = meta.num;
   document.getElementById('missionTitle').textContent = meta.title;
+  document.getElementById('missionTabBadge').innerHTML = tabBadge(meta.tab);
   document.querySelectorAll('.act-tab').forEach(t => {
     t.classList.toggle('active', +t.dataset.act === state.currentAct);
   });
@@ -2125,11 +2194,13 @@ function switchAct(n) {
 
 function renderMission12(id) {
   const data = getMissionData(id);
+  const meta = MISSIONS_META[id - 1];
   const act = state.currentAct;
   let html = '';
 
   if (act === 1) {
     html = `
+      ${tabHelpBox(meta.tab)}
       <div class="card">
         <h3>🎯 이번에 만들 것</h3>
         <p class="mt-4"><b>${data.goal}</b></p>
@@ -2201,6 +2272,7 @@ function renderMission3() {
   let html = '';
   if (act === 1) {
     html = `
+      ${tabHelpBox('chat')}
       <div class="card">
         <h3>🎯 바이브 코딩에서 가장 중요한 것</h3>
         <p class="mt-4">Claude에게 부탁했을 때, 처음부터 원하는 결과가 나오지 않을 때가 많아요. 그건 <b>여러분 잘못이 아니에요</b>. 누구나 그래요.</p>
@@ -2292,6 +2364,7 @@ function renderMission4() {
   let html = '';
   if (act === 1) {
     html = `
+      ${tabHelpBox('code')}
       <div class="card">
         <h3>🚀 자유 제작 — 가볍게, 재미있게</h3>
         <p class="mt-4">마지막 미션이에요. 이번엔 <b>아주 작고 귀여운 것</b>을 만들어봅니다.</p>
@@ -3046,6 +3119,7 @@ function renderTool(page) {
     weakness: renderToolWeakness,
     subject: renderToolSubject,
     studytime: renderToolStudytime,
+    tabguide: renderToolTabguide,
   };
   const fn = renderers[page];
   if (fn) fn(el);
@@ -3281,6 +3355,181 @@ function renderToolModels(el) {
         <p class="mt-4" style="color: var(--accent-brand);"><b>이럴 때 쓰세요:</b> ${escapeHtml(m.bestFor)}</p>
       </div>
     `).join('')}
+  `;
+}
+
+/* ============================================================
+   채팅 vs 코드 탭 안내 (가장 먼저 봐야 하는 페이지)
+   ============================================================ */
+function renderToolTabguide(el) {
+  el.innerHTML = `
+    <div class="mission-header">
+      <button class="back-btn" onclick="navigate('hub')">←</button>
+      <div>
+        <div class="mission-num">꼭 봐주세요</div>
+        <h1>👀 채팅 탭과 코드 탭, 언제 뭘 써요?</h1>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--bg-100);">
+      <p style="font-size:15px; line-height:1.8; margin:0;">
+        Claude 데스크탑 앱을 처음 열면 화면 위쪽에 <b>탭 3개</b>가 있어요.<br>
+        <b>채팅</b>, <b>Cowork</b>, <b>코드</b> — 이렇게요.<br>
+        이 중에서 우리는 <b>"채팅"</b>과 <b>"코드"</b> 두 개만 쓸 거예요.<br>
+        Cowork는 안 써도 돼요. 신경 쓰지 마세요. 😌
+      </p>
+    </div>
+
+    <h2 class="mt-6" style="font-size:20px;">📌 한눈에 보기</h2>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:12px;">
+      <div class="card" style="border-color:#3b82f6; border-width:2px;">
+        <div style="font-size:32px; margin-bottom:8px;">💬</div>
+        <h3 style="color:#3b82f6; margin-bottom:8px;">채팅 탭</h3>
+        <p style="font-size:14px; line-height:1.7; margin:0;">
+          Claude와 <b>그냥 말로 대화</b>할 때 써요.<br>
+          답이 <b>글</b>로만 나오면 충분한 일이요.
+        </p>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:12px; color:var(--text-400); margin-bottom:6px;">이럴 때 써요 👇</div>
+          <ul style="margin:0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>"운수 좋은 날 줄거리 알려줘"</li>
+            <li>"이 이메일 좀 다듬어줘"</li>
+            <li>"학생한테 할 칭찬 한 줄 추천해줘"</li>
+            <li>"이 영어 문장 한국어로 번역해줘"</li>
+            <li>"수업 아이디어 5개만 줘"</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#a855f7; border-width:2px;">
+        <div style="font-size:32px; margin-bottom:8px;">⌨️</div>
+        <h3 style="color:#a855f7; margin-bottom:8px;">코드 탭</h3>
+        <p style="font-size:14px; line-height:1.7; margin:0;">
+          진짜 <b>실행되는 프로그램</b>을 만들고 싶을 때 써요.<br>
+          버튼을 누르면 뭔가 일어나는 그런 거요.
+        </p>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:12px; color:var(--text-400); margin-bottom:6px;">이럴 때 써요 👇</div>
+          <ul style="margin:0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>"학생 이름 뽑기 프로그램 만들어줘"</li>
+            <li>"45분 수업 타이머 만들어줘"</li>
+            <li>"단어 카드 뒤집기 페이지 만들어줘"</li>
+            <li>"점수 계산기 만들어줘"</li>
+            <li>"조 짜기 도구 만들어줘"</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="mt-6" style="font-size:20px;">🤔 헷갈리면 이렇게 골라요</h2>
+
+    <div class="card mt-3">
+      <div style="font-size:15px; line-height:2;">
+        <b>스스로에게 물어보세요:</b><br>
+        <span style="display:inline-block; padding:8px 14px; background:var(--bg-200); border-radius:12px; margin:6px 0;">"Claude의 답을 <b>읽기만</b> 해도 되나요?"</span>
+      </div>
+      <div style="margin-top:16px; display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+        <div style="padding:14px; background:rgba(59,130,246,0.1); border-radius:10px; border-left:3px solid #3b82f6;">
+          <div style="font-weight:700; color:#3b82f6; margin-bottom:4px;">✅ 네, 읽기만 해도 돼요</div>
+          <div style="font-size:13px;">→ <b>채팅 탭</b>으로 가세요 💬</div>
+        </div>
+        <div style="padding:14px; background:rgba(168,85,247,0.1); border-radius:10px; border-left:3px solid #a855f7;">
+          <div style="font-weight:700; color:#a855f7; margin-bottom:4px;">❌ 아니요, 클릭하거나 입력해야 돼요</div>
+          <div style="font-size:13px;">→ <b>코드 탭</b>으로 가세요 ⌨️</div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="mt-6" style="font-size:20px;">👶 처음이라면 — 이렇게 따라하세요</h2>
+
+    <h3 class="mt-4" style="color:#3b82f6;">💬 채팅 탭 따라하기</h3>
+    <div class="card" style="border-left:4px solid #3b82f6;">
+      <ol style="margin:0; padding-left:24px; font-size:14px; line-height:2.2;">
+        <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+        <li>화면 <b>맨 위쪽</b>을 봐요. <b>채팅</b> · <b>Cowork</b> · <b>코드</b> 글자가 보여요.</li>
+        <li><b>"채팅"</b> 글자를 한 번 클릭해요. (아마 처음부터 채팅이 켜져 있을 거예요.)</li>
+        <li>화면 <b>아래쪽</b>에 글자를 쓸 수 있는 <b>긴 네모 칸</b>이 있어요.</li>
+        <li>그 칸에 하고 싶은 말을 그냥 써요. 예: <span style="background:var(--bg-200); padding:2px 8px; border-radius:6px;">"안녕? 너 누구야?"</span></li>
+        <li>키보드의 <b>Enter 키</b>를 한 번 눌러요. (한 번만요!)</li>
+        <li>잠깐 기다리면 Claude가 답을 글로 보여줘요. 끝이에요. 🎉</li>
+      </ol>
+    </div>
+
+    <h3 class="mt-6" style="color:#a855f7;">⌨️ 코드 탭 따라하기</h3>
+    <div class="card" style="border-left:4px solid #a855f7;">
+      <ol style="margin:0; padding-left:24px; font-size:14px; line-height:2.2;">
+        <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+        <li>화면 <b>맨 위쪽</b>에서 <b>"코드"</b> 글자를 찾아요. (채팅 옆에 있어요.)</li>
+        <li><b>"코드"</b> 글자를 한 번 클릭해요. 화면이 살짝 바뀌어요.</li>
+        <li>여기서도 화면 <b>아래쪽</b>에 글자 쓰는 칸이 있어요.</li>
+        <li>그 칸에 <b>"~~ 만들어줘"</b> 라고 부탁해요. 예: <span style="background:var(--bg-200); padding:2px 8px; border-radius:6px;">"학생 이름 뽑기 프로그램 만들어줘"</span></li>
+        <li>키보드의 <b>Enter 키</b>를 한 번 눌러요.</li>
+        <li>Claude가 코드를 만들기 시작해요. <b>잠깐 기다려요</b> (10초~1분).</li>
+        <li>오른쪽 또는 가운데에 <b>실제로 작동하는 화면</b>이 나타나요. 직접 클릭해 볼 수 있어요. 🎉</li>
+        <li>이상하게 나오면 다시 채팅창에 <b>"○○ 부분을 △△로 바꿔줘"</b> 라고 추가로 말해요.</li>
+      </ol>
+    </div>
+
+    <h2 class="mt-6" style="font-size:20px;">⚠️ 자주 헷갈리는 것</h2>
+    <div style="display:grid; gap:12px; margin-top:12px;">
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:6px;">Q. Cowork 탭은 뭐예요?</div>
+        <div style="font-size:14px; color:var(--text-300);">A. 안 써도 돼요. 그냥 무시하세요. 우리 연수에서는 <b>채팅</b>과 <b>코드</b>만 씁니다.</div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:6px;">Q. 채팅 탭에서도 "만들어줘"라고 하면 만들어 주던데요?</div>
+        <div style="font-size:14px; color:var(--text-300);">A. 네, 만들어 주긴 해요. 하지만 <b>코드 탭</b>이 더 깔끔하게 보여주고, 만든 걸 <b>바로 실행</b>해 볼 수 있어요. 프로그램 만들 땐 코드 탭이 훨씬 편해요.</div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:6px;">Q. 코드 탭에서 만든 걸 친구한테 보여주려면요?</div>
+        <div style="font-size:14px; color:var(--text-300);">A. 코드 탭 안에 <b>공유 버튼</b>이나 <b>다운로드 버튼</b>이 보여요. 그걸 누르면 링크나 파일이 나와요. 자세한 건 미션 4에서 배울 거예요.</div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:6px;">Q. 잘못 클릭해서 다른 탭으로 넘어갔어요!</div>
+        <div style="font-size:14px; color:var(--text-300);">A. 괜찮아요. 다시 위쪽의 <b>"채팅"</b> 또는 <b>"코드"</b>를 클릭하면 돌아와요. 아무것도 망가지지 않아요. 😊</div>
+      </div>
+    </div>
+
+    <h2 class="mt-6" style="font-size:20px;">🗺️ 미션별 — 어떤 탭을 쓸까요?</h2>
+    <div class="card mt-3">
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <tr style="background:var(--bg-100);">
+          <th style="padding:10px; text-align:left; border-bottom:1px solid var(--border);">미션</th>
+          <th style="padding:10px; text-align:left; border-bottom:1px solid var(--border);">쓸 탭</th>
+          <th style="padding:10px; text-align:left; border-bottom:1px solid var(--border);">왜요?</th>
+        </tr>
+        <tr>
+          <td style="padding:10px; border-bottom:1px solid var(--border);">미션 1 — 첫 대화</td>
+          <td style="padding:10px; border-bottom:1px solid var(--border);"><span style="color:#3b82f6; font-weight:700;">💬 채팅</span></td>
+          <td style="padding:10px; border-bottom:1px solid var(--border); color:var(--text-300);">그냥 글로 답을 받는 연습이에요</td>
+        </tr>
+        <tr>
+          <td style="padding:10px; border-bottom:1px solid var(--border);">미션 2 — 조건 붙여 요청하기</td>
+          <td style="padding:10px; border-bottom:1px solid var(--border);"><span style="color:#3b82f6; font-weight:700;">💬 채팅</span></td>
+          <td style="padding:10px; border-bottom:1px solid var(--border); color:var(--text-300);">아직은 글로 받는 연습이에요</td>
+        </tr>
+        <tr>
+          <td style="padding:10px; border-bottom:1px solid var(--border);">미션 3 — 엉뚱한 결과 대처</td>
+          <td style="padding:10px; border-bottom:1px solid var(--border);"><span style="color:#3b82f6; font-weight:700;">💬 채팅</span></td>
+          <td style="padding:10px; border-bottom:1px solid var(--border); color:var(--text-300);">고쳐 말하는 법을 배워요</td>
+        </tr>
+        <tr>
+          <td style="padding:10px;">미션 4 — 자유 제작</td>
+          <td style="padding:10px;"><span style="color:#a855f7; font-weight:700;">⌨️ 코드</span></td>
+          <td style="padding:10px; color:var(--text-300);">이제 진짜 작동하는 걸 만들 거예요!</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card mt-6" style="background:var(--bg-100); text-align:center;">
+      <p style="margin:0; font-size:14px; line-height:1.8;">
+        🌱 <b>기억하세요</b><br>
+        <b>읽기만 하면 되는 일</b> → 채팅 탭 💬<br>
+        <b>클릭하고 입력하는 프로그램</b> → 코드 탭 ⌨️<br>
+        그게 전부예요!
+      </p>
+    </div>
   `;
 }
 
