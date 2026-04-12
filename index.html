@@ -3158,7 +3158,7 @@ const NEXT_STEP_IDEAS = [
     icon: "🎯",
     title: "연습 문제 자동 뽑기",
     desc: "과목/난이도를 고르면 그 조건에 맞는 문제 5개를 랜덤으로 뽑아주는 연습 도구",
-    prompt: "연습 문제 뽑기 웹페이지를 만들어줘. 미리 등록해둔 문제 20개(내가 입력 가능) 중에서, '난이도 선택(쉬움/보통/어려움)' → '뽑기' 버튼을 누르면 해당 난이도 문제 5개를 랜덤으로 골라 화면에 보여주는 방식이야. 껐다 켜도 내가 입력한 문제가 남아있게 해줘.",
+    prompt: "연습 문제 자동 생성 웹페이지를 만들어줘. 사용자가 ① 과목(예: 수학, 영어, 과학 등 직접 입력), ② 단원/내용(예: 일차방정식, 동사 불규칙 변화 등 직접 입력), ③ 난이도(쉬움/보통/어려움 선택)를 입력하고 '문제 만들기' 버튼을 누르면, Claude API를 호출해서 그 조건에 맞는 연습 문제 5개를 자동으로 생성해서 화면에 보여줘. 각 문제 아래에 '정답 보기' 버튼을 넣어서 클릭하면 정답과 간단한 해설이 나오게 해줘. 제약: 순수 HTML/CSS/JS로만 만들어줘.",
   },
   {
     icon: "📝",
@@ -4038,7 +4038,18 @@ function copyChallenge() {
 /* D1 — 프롬프트 카드 만들기 */
 function renderToolCard(el) {
   el.innerHTML = toolHeader('🎴', '프롬프트 카드 만들기', '내가 만든 좋은 프롬프트를 카드로 만들어 공유해 보세요.') + `
-    <div class="card">
+    <div class="card" style="border-left:4px solid #f59e0b; background:rgba(245,158,11,0.06);">
+      <div style="display:flex; align-items:flex-start; gap:10px;">
+        <span style="font-size:18px;">⚠️</span>
+        <div style="font-size:13px; line-height:1.7; color:var(--text-200);">
+          <b>데이터 저장 안내</b><br>
+          여기에 저장한 내용은 <b>이 기기의 브라우저에만</b> 저장됩니다.<br>
+          브라우저 데이터를 지우거나 다른 기기에서 접속하면 <b>사라집니다.</b><br>
+          중요한 프롬프트는 <b>복사해서 메모장이나 문서에 따로 보관</b>해 두세요.
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
       <div style="display:grid; gap:12px;">
         <input id="cardTitle" type="text" placeholder="제목 (예: 독서 감상문 첨삭용)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
         <textarea id="cardPrompt" placeholder="프롬프트 본문..." style="width:100%; min-height:140px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000); font-family:inherit;"></textarea>
@@ -4095,7 +4106,18 @@ function saveCardToGallery() {
 function renderToolGallery(el) {
   const items = state.galleryItems || [];
   el.innerHTML = toolHeader('🖼️', '결과물 갤러리', '내가 만든 프롬프트와 결과물을 모아보세요.') + `
-    <div class="card">
+    <div class="card" style="border-left:4px solid #f59e0b; background:rgba(245,158,11,0.06);">
+      <div style="display:flex; align-items:flex-start; gap:10px;">
+        <span style="font-size:18px;">⚠️</span>
+        <div style="font-size:13px; line-height:1.7; color:var(--text-200);">
+          <b>데이터 저장 안내</b><br>
+          여기에 저장한 내용은 <b>이 기기의 브라우저에만</b> 저장됩니다.<br>
+          브라우저 데이터를 지우거나 다른 기기에서 접속하면 <b>사라집니다.</b><br>
+          중요한 결과물은 <b>링크나 내용을 따로 메모장·문서에 백업</b>해 두세요.
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
       <div style="display:grid; gap:10px;">
         <input id="glTitle" type="text" placeholder="제목" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
         <input id="glLink" type="text" placeholder="링크 또는 설명 (선택)" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-000); color:var(--text-000);">
