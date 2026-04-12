@@ -1236,7 +1236,7 @@ p { color: var(--text-200); }
           <button class="btn btn-primary mt-4" onclick="navigate('tool', 'tabguide')">🧭 채팅 vs 코드 탭 가이드 보기 →</button>
         </div>
 
-        <div class="flex gap-2" style="justify-content: space-between; margin-top: 24px;">
+        <div class="flex gap-2" id="installNav" style="justify-content: space-between; margin-top: 24px;">
           <button class="btn" onclick="navigate('welcome')">← 이전</button>
           <button class="btn btn-primary" id="installNext" disabled onclick="navigate('survey')">설문으로 →</button>
         </div>
@@ -1502,9 +1502,22 @@ function renderInstall() {
   `).join('');
   document.getElementById('installSteps').innerHTML = html;
   document.getElementById('installDone').checked = state.installConfirmed;
-  document.getElementById('installNext').disabled = !state.installConfirmed;
   const nameInput = document.getElementById('nameInput');
   if (nameInput) nameInput.value = state.userName || '';
+  // 이미 연수 중인 경우 → 돌아가기 버튼으로 교체
+  const installNav = document.getElementById('installNav');
+  if (installNav) {
+    if (state.course) {
+      installNav.innerHTML = `<button class="btn btn-primary" onclick="navigate('hub')">← 미션 허브로 돌아가기</button>`;
+    } else {
+      installNav.innerHTML = `
+        <button class="btn" onclick="navigate('welcome')">← 이전</button>
+        <button class="btn btn-primary" id="installNext" ${state.installConfirmed ? '' : 'disabled'} onclick="navigate('survey')">설문으로 →</button>
+      `;
+    }
+  }
+  const nextBtn = document.getElementById('installNext');
+  if (nextBtn) nextBtn.disabled = !state.installConfirmed;
 }
 
 function onInstallCheck() {
@@ -1810,7 +1823,7 @@ function renderHub() {
 }
 
 function renderSidebarMissions() {
-  if (!state.interest) return;
+  if (!state.course) return;
   document.getElementById('missionLabel').style.display = 'block';
   const html = getMissions().map(m => {
     const prog = state.missionProgress[m.id] || 0;
@@ -1830,7 +1843,7 @@ function renderSidebarMissions() {
 }
 
 function renderSidebarTraining() {
-  if (!state.interest) return;
+  if (!state.course) return;
   document.getElementById('trainingLabel').style.display = 'block';
   const html = [1, 2, 3].map(lv => {
     const L = TRAINING_LEVELS[lv];
@@ -4637,7 +4650,7 @@ function init() {
   initTheme();
   if (!state.currentScreen) state.currentScreen = 'welcome';
   navigate(state.currentScreen);
-  if (state.interest) renderSidebarMissions();
+  if (state.course) renderSidebarMissions();
 }
 
 window.addEventListener('DOMContentLoaded', init);
