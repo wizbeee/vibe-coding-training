@@ -638,6 +638,29 @@ p { color: var(--text-200); }
 }
 .back-btn:hover { background: var(--bg-300); }
 
+.tabguide-fab {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-brand);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  z-index: 100;
+  white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.tabguide-fab:hover {
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.24);
+}
+
 .act-tabs {
   display: flex;
   gap: 4px;
@@ -1329,6 +1352,8 @@ p { color: var(--text-200); }
 const STORAGE_KEY = 'vibe-coding-training-v1';
 let state = {
   currentScreen: 'welcome',
+  prevScreen: null,
+  prevTool: null,
   osSelected: null,
   installConfirmed: false,
   surveyStep: 0,
@@ -1431,6 +1456,10 @@ function toggleTheme() {
 
 /* ROUTING */
 function navigate(screen, subPage) {
+  // 이전 화면 기록 (tool 화면은 subPage까지 저장)
+  state.prevScreen = state.currentScreen;
+  state.prevTool = state.currentTool || null;
+
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById('screen-' + screen);
   if (target) target.classList.add('active');
@@ -1504,17 +1533,13 @@ function renderInstall() {
   document.getElementById('installDone').checked = state.installConfirmed;
   const nameInput = document.getElementById('nameInput');
   if (nameInput) nameInput.value = state.userName || '';
-  // 이미 연수 중인 경우 → 돌아가기 버튼으로 교체
+  // 하단 내비게이션 — 항상 온보딩 버튼 표시 (returning user는 사이드바로 hub 이동)
   const installNav = document.getElementById('installNav');
   if (installNav) {
-    if (state.course) {
-      installNav.innerHTML = `<button class="btn btn-primary" onclick="navigate('hub')">← 미션 허브로 돌아가기</button>`;
-    } else {
-      installNav.innerHTML = `
-        <button class="btn" onclick="navigate('welcome')">← 이전</button>
-        <button class="btn btn-primary" id="installNext" ${state.installConfirmed ? '' : 'disabled'} onclick="navigate('survey')">설문으로 →</button>
-      `;
-    }
+    installNav.innerHTML = `
+      <button class="btn" onclick="navigate('welcome')">← 이전</button>
+      <button class="btn btn-primary" id="installNext" ${state.installConfirmed ? '' : 'disabled'} onclick="navigate('survey')">설문으로 →</button>
+    `;
   }
   const nextBtn = document.getElementById('installNext');
   if (nextBtn) nextBtn.disabled = !state.installConfirmed;
@@ -2287,16 +2312,22 @@ function renderMission() {
     chat_intro: ['목표', '내 프롬프트', '모범 비교'],
     chat_conditions: ['목표', '내 프롬프트', '모범 비교'],
     chat_combined: ['목표', '내 프롬프트', '모범 비교'],
-    code_first: ['소개', '따라하기'],
-    output_guide: ['소개', '결과물 종류'],
-    code_iterate: ['소개', '업그레이드'],
-    code_debug: ['소개', '대처법'],
+    code_first: ['따라하기'],
+    output_guide: ['결과물 종류'],
+    code_iterate: ['업그레이드'],
+    code_debug: ['대처법'],
     free_create: ['목표', '내 프롬프트'],
   };
   const labels = actLabels[meta.renderer] || ['1', '2', '3'];
-  document.getElementById('actTabs').innerHTML = labels.map((l, i) =>
-    `<button class="act-tab ${state.currentAct === i + 1 ? 'active' : ''}" data-act="${i+1}" onclick="switchAct(${i+1})"><span class="act-num">${i+1}</span>${l}</button>`
-  ).join('');
+  const tabsEl = document.getElementById('actTabs');
+  if (labels.length === 1) {
+    tabsEl.style.display = 'none';
+  } else {
+    tabsEl.style.display = '';
+    tabsEl.innerHTML = labels.map((l, i) =>
+      `<button class="act-tab ${state.currentAct === i + 1 ? 'active' : ''}" data-act="${i+1}" onclick="switchAct(${i+1})"><span class="act-num">${i+1}</span>${l}</button>`
+    ).join('');
+  }
   const rendererMap = {
     chat_intro: () => renderMission12(id),
     chat_conditions: () => renderMission12(id),
@@ -2551,78 +2582,65 @@ function renderMission4() {
 /* 코드 탭 첫 체험 (따라하기) */
 function renderMissionCodeFirst(id) {
   const meta = getMissionMeta(id);
-  const act = state.currentAct;
-  let html = '';
-  if (act === 1) {
-    html = `
-      ${tabHelpBox(meta.tab)}
-      <div class="card">
-        <h3>🎯 처음으로 프로그램을 만들어봐요</h3>
-        <p class="mt-4">이제부터 진짜 <b>바이브 코딩</b>이에요. AI에게 말로 부탁하면 <b>실제로 작동하는 프로그램</b>이 나와요.</p>
-        <p class="mt-4">어렵지 않아요. 지금부터 <b>한 줄씩 따라하면</b> 돼요.</p>
-        <div class="card mt-4" style="background:var(--bg-100); border-left:4px solid var(--accent-brand);">
-          <strong>📋 오늘 만들 것: 주사위 굴리기</strong>
-          <p class="mt-2" style="font-size:14px;">버튼을 누르면 1~6 중 하나가 크게 나오는 화면이에요.</p>
-        </div>
-        <button class="btn btn-primary mt-6" onclick="switchAct(2)">따라하기 시작 →</button>
+  const html = `
+    ${tabHelpBox(meta.tab)}
+    <div class="card">
+      <h3>🎯 처음으로 프로그램을 만들어봐요</h3>
+      <p class="mt-4">이제부터 진짜 <b>바이브 코딩</b>이에요. AI에게 말로 부탁하면 <b>실제로 작동하는 프로그램</b>이 나와요.</p>
+      <p class="mt-4">어렵지 않아요. 지금부터 <b>한 줄씩 따라하면</b> 돼요.</p>
+      <div class="card mt-4" style="background:var(--bg-100); border-left:4px solid var(--accent-brand);">
+        <strong>📋 오늘 만들 것: 주사위 굴리기</strong>
+        <p class="mt-2" style="font-size:14px;">버튼을 누르면 1~6 중 하나가 크게 나오는 화면이에요.</p>
       </div>
-    `;
-  } else if (act === 2) {
-    html = `
-      <div class="card">
-        <h3>📝 1단계: 이 문장을 복사하세요</h3>
-        <p class="mt-4 text-muted">아래 문장을 그대로 복사해서 ${state.plan === 'pro' ? '코드 탭' : 'claude.ai 채팅창'}에 붙여넣고 Enter를 눌러요.</p>
-        <div class="example-prompt mt-4" style="font-size:16px; line-height:1.8; cursor:pointer;" onclick="navigator.clipboard.writeText('버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게.').then(() => toast('복사되었어요 ✓'))">
-          "버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게."
-          <div style="font-size:12px; color:var(--accent-brand); margin-top:8px;">👆 클릭하면 복사돼요</div>
-        </div>
-      </div>
+    </div>
 
-      <div class="card mt-4">
-        <h3>👀 2단계: 결과를 확인하세요</h3>
-        <p class="mt-4">잠깐 기다리면 ${state.plan === 'pro' ? '화면에 주사위 프로그램이 나타나요' : '오른쪽에 실행 화면이 떠요'}.</p>
-        <p class="mt-4"><b>"굴리기" 버튼을 한 번 눌러보세요.</b> 숫자가 바뀌나요?</p>
-        <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
-          <li>✅ 숫자가 바뀌면 → <b>성공!</b> 방금 바이브 코딩을 한 거예요!</li>
-          <li>⚠️ 안 뜨거나 이상하면 → 괜찮아요, "다시 만들어줘"라고 말해보세요</li>
-        </ul>
+    <div class="card mt-4">
+      <h3>📝 1단계: 이 문장을 복사하세요</h3>
+      <p class="mt-4 text-muted">아래 문장을 그대로 복사해서 ${state.plan === 'pro' ? '코드 탭' : 'claude.ai 채팅창'}에 붙여넣고 Enter를 눌러요.</p>
+      <div class="example-prompt mt-4" style="font-size:16px; line-height:1.8; cursor:pointer;" onclick="navigator.clipboard.writeText('버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게.').then(() => toast('복사되었어요 ✓'))">
+        "버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게."
+        <div style="font-size:12px; color:var(--accent-brand); margin-top:8px;">👆 클릭하면 복사돼요</div>
       </div>
+    </div>
 
-      <div class="card mt-4">
-        <h3>💡 3단계: 생각해보기</h3>
-        <p class="mt-4">방금 여러분이 한 일을 정리하면:</p>
-        <ol style="margin-top:8px; padding-left:22px; font-size:14px; line-height:2;">
-          <li>만들고 싶은 걸 <b>말로 설명</b>했어요</li>
-          <li>AI가 <b>코드를 대신 만들었어요</b></li>
-          <li>결과가 <b>실제로 작동</b>했어요</li>
-        </ol>
-        <p class="mt-4" style="color:var(--accent-brand); font-weight:600;">이게 바이브 코딩의 전부예요. 코드를 몰라도, 말만 잘하면 됩니다.</p>
-      </div>
+    <div class="card mt-4">
+      <h3>👀 2단계: 결과를 확인하세요</h3>
+      <p class="mt-4">잠깐 기다리면 ${state.plan === 'pro' ? '화면에 주사위 프로그램이 나타나요' : '오른쪽에 실행 화면이 떠요'}.</p>
+      <p class="mt-4"><b>"굴리기" 버튼을 한 번 눌러보세요.</b> 숫자가 바뀌나요?</p>
+      <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
+        <li>✅ 숫자가 바뀌면 → <b>성공!</b> 방금 바이브 코딩을 한 거예요!</li>
+        <li>⚠️ 안 뜨거나 이상하면 → 괜찮아요, "다시 만들어줘"라고 말해보세요</li>
+      </ul>
+    </div>
 
-      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
-    `;
-  }
+    <div class="card mt-4">
+      <h3>💡 3단계: 생각해보기</h3>
+      <p class="mt-4">방금 여러분이 한 일을 정리하면:</p>
+      <ol style="margin-top:8px; padding-left:22px; font-size:14px; line-height:2;">
+        <li>만들고 싶은 걸 <b>말로 설명</b>했어요</li>
+        <li>AI가 <b>코드를 대신 만들었어요</b></li>
+        <li>결과가 <b>실제로 작동</b>했어요</li>
+      </ol>
+      <p class="mt-4" style="color:var(--accent-brand); font-weight:600;">이게 바이브 코딩의 전부예요. 코드를 몰라도, 말만 잘하면 됩니다.</p>
+    </div>
+
+    <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+  `;
   document.getElementById('actContent').innerHTML = html;
 }
 
 /* 결과물 활용법 */
 function renderMissionOutputGuide(id) {
   const meta = getMissionMeta(id);
-  const act = state.currentAct;
-  let html = '';
-  if (act === 1) {
-    html = `
-      ${tabHelpBox(meta.tab)}
-      <div class="card">
-        <h3>📦 바이브 코딩으로 만든 건 어떻게 쓸 수 있나요?</h3>
-        <p class="mt-4">앞에서 주사위를 만들어 봤죠? 그런데 이걸 <b>다른 사람에게 보여주거나, 매일 쓰려면</b> 어떻게 해야 할까요?</p>
-        <p class="mt-4">바이브 코딩으로 만들 수 있는 결과물은 여러 종류가 있어요. 하나씩 알아볼게요.</p>
-        <button class="btn btn-primary mt-6" onclick="switchAct(2)">결과물 종류 보기 →</button>
-      </div>
-    `;
-  } else if (act === 2) {
-    html = `
-      <div class="card" style="border-left:4px solid #3b82f6;">
+  let html = `
+    ${tabHelpBox(meta.tab)}
+    <div class="card">
+      <h3>📦 바이브 코딩으로 만든 건 어떻게 쓸 수 있나요?</h3>
+      <p class="mt-4">앞에서 주사위를 만들어 봤죠? 그런데 이걸 <b>다른 사람에게 보여주거나, 매일 쓰려면</b> 어떻게 해야 할까요?</p>
+      <p class="mt-4">바이브 코딩으로 만들 수 있는 결과물은 여러 종류가 있어요. 하나씩 알아볼게요.</p>
+    </div>
+
+    <div class="card mt-4" style="border-left:4px solid #3b82f6;">
         <div style="font-size:11px; color:#3b82f6; font-weight:700; margin-bottom:6px;">가장 쉬움</div>
         <h3>🌐 HTML 파일 (웹페이지)</h3>
         <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;">앞에서 만든 주사위가 바로 이거예요. Claude가 만들어준 코드를 <b>.html 파일</b>로 저장하면 <b>브라우저에서 더블클릭만</b> 해도 열려요.</p>
@@ -2704,98 +2722,84 @@ function renderMissionOutputGuide(id) {
       </div>
 
       <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
-    `;
-  }
+  `;
   document.getElementById('actContent').innerHTML = html;
 }
 
 /* 고쳐 나가기 */
 function renderMissionCodeIterate(id) {
   const meta = getMissionMeta(id);
-  const act = state.currentAct;
-  let html = '';
-  if (act === 1) {
-    html = `
-      ${tabHelpBox(meta.tab)}
-      <div class="card">
-        <h3>🔧 바이브 코딩의 진짜 실력 = 고쳐 나가기</h3>
-        <p class="mt-4">처음부터 완벽하게 나오는 경우는 거의 없어요. <b>한 번 만들고 → 보고 → 고쳐달라고 말하고 → 다시 보고</b> ... 이걸 반복하는 게 바이브 코딩이에요.</p>
-        <p class="mt-4">이번 미션에서는 앞에서 만든 주사위를 <b>3번 업그레이드</b>해 볼 거예요.</p>
-        <button class="btn btn-primary mt-6" onclick="switchAct(2)">업그레이드 시작 →</button>
-      </div>
-    `;
-  } else if (act === 2) {
-    html = `
-      <div class="card" style="border-left:4px solid #3b82f6;">
-        <h3>🎨 업그레이드 1: 디자인 바꾸기</h3>
-        <p class="mt-4 text-muted">앞에서 만든 주사위 화면이 아직 열려 있다면 거기에 이어서 말하세요. 없다면 새로 시작해도 돼요.</p>
-        <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘.').then(() => toast('복사되었어요 ✓'))">
-          "숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘."
-          <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
-        </div>
-        <p class="mt-4" style="font-size:13px;">이렇게 말하면 Claude가 기존 프로그램을 <b>수정</b>해줘요. 처음부터 다시 만드는 게 아니라 <b>바꿔달라는 부분만</b> 고쳐줘요.</p>
-      </div>
+  const html = `
+    ${tabHelpBox(meta.tab)}
+    <div class="card">
+      <h3>🔧 바이브 코딩의 진짜 실력 = 고쳐 나가기</h3>
+      <p class="mt-4">처음부터 완벽하게 나오는 경우는 거의 없어요. <b>한 번 만들고 → 보고 → 고쳐달라고 말하고 → 다시 보고</b> ... 이걸 반복하는 게 바이브 코딩이에요.</p>
+      <p class="mt-4">이번 미션에서는 앞에서 만든 주사위를 <b>3번 업그레이드</b>해 볼 거예요.</p>
+    </div>
 
-      <div class="card mt-4" style="border-left:4px solid #22c55e;">
-        <h3>➕ 업그레이드 2: 기능 추가하기</h3>
-        <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘.').then(() => toast('복사되었어요 ✓'))">
-          "주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘."
-          <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
-        </div>
-        <p class="mt-4" style="font-size:13px;">이번엔 <b>없던 기능을 추가</b>해달라고 했어요. Claude는 기존 프로그램에 새 기능을 붙여줘요.</p>
+    <div class="card mt-4" style="border-left:4px solid #3b82f6;">
+      <h3>🎨 업그레이드 1: 디자인 바꾸기</h3>
+      <p class="mt-4 text-muted">앞에서 만든 주사위 화면이 아직 열려 있다면 거기에 이어서 말하세요. 없다면 새로 시작해도 돼요.</p>
+      <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘.').then(() => toast('복사되었어요 ✓'))">
+        "숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘."
+        <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
       </div>
+      <p class="mt-4" style="font-size:13px;">이렇게 말하면 Claude가 기존 프로그램을 <b>수정</b>해줘요. 처음부터 다시 만드는 게 아니라 <b>바꿔달라는 부분만</b> 고쳐줘요.</p>
+    </div>
 
-      <div class="card mt-4" style="border-left:4px solid #f59e0b;">
-        <h3>🔀 업그레이드 3: 나만의 아이디어 넣기</h3>
-        <p class="mt-4 text-muted">이번엔 여러분이 직접 써보세요. 이 주사위에 뭘 더하고 싶나요?</p>
-        <textarea class="prompt-box mt-4" id="iterateInput" placeholder="예: 주사위 2개를 동시에 굴리게 해줘 / 소리가 나게 해줘 / 애니메이션을 넣어줘...">${state.userPrompts['iterate'] || ''}</textarea>
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <button class="btn btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('iterateInput').value).then(() => toast('복사되었어요 ✓'))">📋 복사</button>
-          <button class="btn btn-sm" onclick="state.userPrompts['iterate'] = document.getElementById('iterateInput').value; saveState(); toast('저장됨 ✓');">💾 저장</button>
-        </div>
+    <div class="card mt-4" style="border-left:4px solid #22c55e;">
+      <h3>➕ 업그레이드 2: 기능 추가하기</h3>
+      <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘.').then(() => toast('복사되었어요 ✓'))">
+        "주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘."
+        <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
       </div>
+      <p class="mt-4" style="font-size:13px;">이번엔 <b>없던 기능을 추가</b>해달라고 했어요. Claude는 기존 프로그램에 새 기능을 붙여줘요.</p>
+    </div>
 
-      <div class="card mt-6" style="background:var(--bg-100);">
-        <strong>💡 정리</strong>
-        <p class="mt-2" style="font-size:14px; line-height:1.8;">
-          바이브 코딩의 핵심은 <b>"한 번에 완성"이 아니라 "조금씩 고쳐 나가기"</b>예요.<br>
-          마음에 안 드는 부분이 있으면 그냥 말하면 돼요:<br>
-          • "○○ 부분을 △△로 바꿔줘"<br>
-          • "여기에 □□ 기능도 추가해줘"<br>
-          • "색깔을 더 밝게 해줘"
-        </p>
+    <div class="card mt-4" style="border-left:4px solid #f59e0b;">
+      <h3>🔀 업그레이드 3: 나만의 아이디어 넣기</h3>
+      <p class="mt-4 text-muted">이번엔 여러분이 직접 써보세요. 이 주사위에 뭘 더하고 싶나요?</p>
+      <textarea class="prompt-box mt-4" id="iterateInput" placeholder="예: 주사위 2개를 동시에 굴리게 해줘 / 소리가 나게 해줘 / 애니메이션을 넣어줘...">${state.userPrompts['iterate'] || ''}</textarea>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('iterateInput').value).then(() => toast('복사되었어요 ✓'))">📋 복사</button>
+        <button class="btn btn-sm" onclick="state.userPrompts['iterate'] = document.getElementById('iterateInput').value; saveState(); toast('저장됨 ✓');">💾 저장</button>
       </div>
+    </div>
 
-      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
-    `;
-  }
+    <div class="card mt-6" style="background:var(--bg-100);">
+      <strong>💡 정리</strong>
+      <p class="mt-2" style="font-size:14px; line-height:1.8;">
+        바이브 코딩의 핵심은 <b>"한 번에 완성"이 아니라 "조금씩 고쳐 나가기"</b>예요.<br>
+        마음에 안 드는 부분이 있으면 그냥 말하면 돼요:<br>
+        • "○○ 부분을 △△로 바꿔줘"<br>
+        • "여기에 □□ 기능도 추가해줘"<br>
+        • "색깔을 더 밝게 해줘"
+      </p>
+    </div>
+
+    <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+  `;
   document.getElementById('actContent').innerHTML = html;
 }
 
 /* 엉뚱한 결과 대처 (코드 탭 버전) */
 function renderMissionCodeDebug(id) {
   const meta = getMissionMeta(id);
-  const act = state.currentAct;
-  let html = '';
-  if (act === 1) {
-    html = `
-      ${tabHelpBox(meta.tab)}
-      <div class="card">
-        <h3>🛠️ 내가 원한 게 아닌데?</h3>
-        <p class="mt-4">바이브 코딩을 하다 보면 이런 일이 꼭 생겨요:</p>
-        <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
-          <li>❌ 버튼을 눌러도 아무 반응이 없어요</li>
-          <li>❌ 화면이 안 뜨거나 하얗게만 나와요</li>
-          <li>❌ 만들어달라고 한 거랑 전혀 다른 게 나왔어요</li>
-          <li>❌ 일부만 되고 나머지는 안 돼요</li>
-        </ul>
-        <p class="mt-4"><b>이건 여러분 잘못이 아니에요.</b> 누구나 겪어요. 중요한 건, 이럴 때 <b>어떻게 말해야 하는가</b>예요.</p>
-        <button class="btn btn-primary mt-6" onclick="switchAct(2)">대처법 배우기 →</button>
-      </div>
-    `;
-  } else if (act === 2) {
-    html = `
-      <h3 class="mb-4">🔧 상황별 대처법 4가지</h3>
+  const html = `
+    ${tabHelpBox(meta.tab)}
+    <div class="card">
+      <h3>🛠️ 내가 원한 게 아닌데?</h3>
+      <p class="mt-4">바이브 코딩을 하다 보면 이런 일이 꼭 생겨요:</p>
+      <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
+        <li>❌ 버튼을 눌러도 아무 반응이 없어요</li>
+        <li>❌ 화면이 안 뜨거나 하얗게만 나와요</li>
+        <li>❌ 만들어달라고 한 거랑 전혀 다른 게 나왔어요</li>
+        <li>❌ 일부만 되고 나머지는 안 돼요</li>
+      </ul>
+      <p class="mt-4"><b>이건 여러분 잘못이 아니에요.</b> 누구나 겪어요. 중요한 건, 이럴 때 <b>어떻게 말해야 하는가</b>예요.</p>
+    </div>
+
+    <h3 class="mt-6 mb-4">🔧 상황별 대처법 4가지</h3>
 
       <div class="card" style="border-left:4px solid #ef4444;">
         <div style="font-size:11px; color:#ef4444; font-weight:700; margin-bottom:6px;">상황 1</div>
@@ -2858,8 +2862,7 @@ function renderMissionCodeDebug(id) {
       </div>
 
       <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
-    `;
-  }
+  `;
   document.getElementById('actContent').innerHTML = html;
 }
 
@@ -2868,28 +2871,35 @@ function localScore(prompt) {
   const scores = { clarity: 0, detail: 0, context: 0, practical: 0 };
   const len = prompt.trim().length;
 
+  // 뭘 원하는지 (clarity)
   if (/만들|작성|생성|해줘|만들어/.test(prompt)) scores.clarity += 10;
-  if (/웹페이지|파이썬|엑셀|HTML|앱|스크립트|코드/.test(prompt)) scores.clarity += 15;
+  if (/웹페이지|파이썬|엑셀|HTML|앱|스크립트|코드|프로그램|퀴즈|게임/.test(prompt)) scores.clarity += 15;
 
+  // 얼마나 자세한지 (detail)
   if (len > 30) scores.detail += 8;
   if (len > 80) scores.detail += 8;
   if (/\d/.test(prompt)) scores.detail += 9;
 
-  if (/역할|너는|당신은|전문가|교사|개발자/.test(prompt)) scores.context += 15;
-  if (/학생|수업|업무|학교|반/.test(prompt)) scores.context += 10;
+  // 상황 설명 (context) — 역할 부여 외에도 과목·학교급·구체적 맥락으로 점수 획득 가능
+  if (/역할|너는|당신은|전문가|교사|개발자|강사|선생/.test(prompt)) scores.context += 15;
+  if (/학생|수업|업무|학교|반|고등학교|중학교|초등학교|교실/.test(prompt)) scores.context += 8;
+  if (/화학|물리|생물|수학|영어|국어|사회|과학|역사|체육|음악|미술|기술|가정/.test(prompt)) scores.context += 8;
+  if (len > 100) scores.context += 4; // 긴 프롬프트는 맥락이 충분히 담겨 있음
 
-  if (/형식|형태|보여|정렬|저장|표시/.test(prompt)) scores.practical += 10;
-  if (/제약|없이|말고|하지/.test(prompt)) scores.practical += 10;
-  if (len > 50 && len < 400) scores.practical += 5;
+  // 실제로 쓸 수 있을지 (practical) — 제약 조건 외에도 동작·형식 묘사로 점수 획득 가능
+  if (/형식|형태|보여|정렬|저장|표시/.test(prompt)) scores.practical += 8;
+  if (/제약|없이|말고|하지|금지/.test(prompt)) scores.practical += 8;
+  if (/4지선다|선택지|버튼|클릭|누르면|맞추면|틀리면|정답|오답|입력|선택/.test(prompt)) scores.practical += 8;
+  if (len > 50 && len < 500) scores.practical += 5;
 
   Object.keys(scores).forEach(k => scores[k] = Math.min(25, scores[k]));
   const total = Object.values(scores).reduce((a, b) => a + b, 0);
 
   const feedback = [];
-  if (scores.clarity < 15) feedback.push("어떤 형태(웹페이지/파일/앱)로 만들지 명시하면 더 좋아요");
+  if (scores.clarity < 15) feedback.push("어떤 형태(웹페이지/앱/파일)로 만들지 명시하면 더 좋아요");
   if (scores.detail < 15) feedback.push("구체적인 숫자나 예시를 넣으면 결과가 더 정확해집니다");
-  if (scores.context < 15) feedback.push("Claude에게 '너는 ○○ 전문가야' 같은 역할을 부여해보세요");
-  if (scores.practical < 15) feedback.push("'외부 라이브러리 없이' 같은 제약 조건을 추가하면 깔끔한 결과가 나옵니다");
+  if (scores.context < 15) feedback.push("Claude에게 '너는 ○○ 전문가야' 같은 역할을 부여하거나, 어떤 수업·상황에서 쓸 건지 배경을 알려주면 더 좋아요");
+  if (scores.practical < 15) feedback.push("버튼 클릭 시 동작, 출력 형식 등 구체적인 동작을 묘사하면 원하는 결과가 나올 확률이 높아져요");
   if (feedback.length === 0) feedback.push("아주 잘 작성했어요! 이 정도면 원하는 결과를 얻을 확률이 높습니다.");
 
   return { scores, total, feedback, source: 'local' };
@@ -3731,9 +3741,9 @@ function renderToolChecklist(el) {
    채팅 vs 코드 탭 안내 (가장 먼저 봐야 하는 페이지)
    ============================================================ */
 function renderToolTabguide(el) {
+  const backTarget = (state.prevScreen === 'install') ? 'install' : 'hub';
   el.innerHTML = `
     <div class="mission-header">
-      <button class="back-btn" onclick="navigate('hub')">←</button>
       <div>
         <div class="mission-num">꼭 봐주세요</div>
         <h1>👀 채팅 탭과 코드 탭, 언제 뭘 써요?</h1>
@@ -3899,6 +3909,12 @@ function renderToolTabguide(el) {
         그게 전부예요!
       </p>
     </div>
+
+    <div style="height:80px;"></div>
+
+    <button class="tabguide-fab" onclick="navigate('install')">
+      ← 설치 가이드로 돌아가기
+    </button>
   `;
 }
 
@@ -4649,6 +4665,15 @@ function init() {
   loadState();
   initTheme();
   if (!state.currentScreen) state.currentScreen = 'welcome';
+
+  // 설문 미완료 상태에서 hub/mission/tool 에 있었다면 install로 리셋
+  const surveyDone = !!(state.plan && state.course);
+  const needsSurvey = ['hub', 'mission', 'training', 'complete'].includes(state.currentScreen)
+    || (state.currentScreen === 'tool');
+  if (!surveyDone && needsSurvey) {
+    state.currentScreen = 'install';
+  }
+
   navigate(state.currentScreen);
   if (state.course) renderSidebarMissions();
 }
