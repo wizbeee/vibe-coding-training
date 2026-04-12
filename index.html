@@ -1271,11 +1271,7 @@ p { color: var(--text-200); }
           </div>
         </div>
 
-        <div class="act-tabs">
-          <button class="act-tab" data-act="1" onclick="switchAct(1)"><span class="act-num">1</span>목표</button>
-          <button class="act-tab" data-act="2" onclick="switchAct(2)"><span class="act-num">2</span>내 프롬프트</button>
-          <button class="act-tab" data-act="3" onclick="switchAct(3)"><span class="act-num">3</span>모범 비교</button>
-        </div>
+        <div class="act-tabs" id="actTabs"></div>
 
         <div id="actContent"></div>
       </section>
@@ -1336,6 +1332,8 @@ let state = {
   osSelected: null,
   installConfirmed: false,
   surveyStep: 0,
+  plan: null,       // 'pro' or 'free'
+  course: null,     // 'beginner7' or 'experienced6'
   surveyAnswers: {},
   subject: null,
   interest: null,
@@ -1492,7 +1490,16 @@ document.addEventListener('click', (e) => {
 /* SURVEY */
 const SURVEY = [
   {
-    q: "ChatGPT나 Claude 같은 AI에게 뭔가 물어보신 적 있으세요?",
+    q: "Claude Pro(또는 그 이상)를 구독하고 계신가요?",
+    key: "subscription",
+    desc: "코드 탭 사용 여부가 달라져요. 잘 모르겠으면 '아니요'를 선택하세요.",
+    options: [
+      { text: "💎 네, Pro 이상 구독 중이에요", value: "pro" },
+      { text: "🆓 아니요, 무료로 쓰고 있어요 (또는 잘 모르겠어요)", value: "free" },
+    ]
+  },
+  {
+    q: "ChatGPT나 Claude 같은 생성형 AI에게 뭔가 물어보신 적 있으세요?",
     key: "ai_exp",
     options: [
       { text: "아직 한 번도 없어요, 처음이에요", score: 0 },
@@ -1553,6 +1560,7 @@ function renderSurvey() {
   const html = `
     <div class="question-number">질문 ${step + 1} / ${SURVEY.length}</div>
     <div class="question-text">${q.q}</div>
+    ${q.desc ? `<div class="text-muted" style="font-size:13px; margin-bottom:12px;">${q.desc}</div>` : ''}
     <div>
       ${q.options.map((o, i) => `
         <div class="option ${selected === i ? 'selected' : ''}" onclick="selectOption(${i})">
@@ -1596,24 +1604,51 @@ function surveyPrev() {
 
 function finishSurvey() {
   const a = state.surveyAnswers;
-  const aiExp = SURVEY[0].options[a.ai_exp].score;
-  const techComfort = SURVEY[1].options[a.tech_comfort].score;
+  // 구독 여부
+  state.plan = SURVEY[0].options[a.subscription].value; // 'pro' or 'free'
+  // AI 경험 → 코스 결정
+  const aiExp = SURVEY[1].options[a.ai_exp].score;
+  const techComfort = SURVEY[2].options[a.tech_comfort].score;
+  state.course = aiExp === 0 ? 'beginner7' : 'experienced6';
   state.helpMode = (aiExp + techComfort) <= 1 ? 'gentle' : 'standard';
-  state.subject = SURVEY[2].options[a.subject].value;
-  state.interest = SURVEY[3].options[a.interest].value;
-  state.learnStyle = SURVEY[4].options[a.style].value;
-  state.missionProgress[1] = 1;
+  state.subject = SURVEY[3].options[a.subject].value;
+  state.interest = SURVEY[4].options[a.interest].value;
+  state.learnStyle = SURVEY[5].options[a.style].value;
+  // 미션 초기화 (코스에 맞게)
+  const totalMissions = state.course === 'beginner7' ? 7 : 6;
+  state.missionProgress = {};
+  for (let i = 1; i <= totalMissions; i++) state.missionProgress[i] = 0;
+  state.missionProgress[1] = 1; // 첫 미션 잠금 해제
+  state.scores = {};
+  for (let i = 1; i <= totalMissions; i++) state.scores[i] = null;
   saveState();
   navigate('hub');
 }
 
 /* MISSION HUB */
-const MISSIONS_META = [
-  { id: 1, icon: "💬", num: "미션 1", title: "첫 대화", desc: "Claude에게 가장 단순한 걸 요청해서 결과 받기", time: "약 10분", level: "★☆☆", tab: "chat" },
-  { id: 2, icon: "⚡", num: "미션 2", title: "조건 붙여 요청하기", desc: "역할·형식·제약을 명시해서 정밀하게 요청하기", time: "약 15분", level: "★★☆", tab: "chat" },
-  { id: 3, icon: "🔧", num: "미션 3", title: "엉뚱한 결과 대처하기", desc: "의도와 다른 결과가 나왔을 때 회복하는 기술", time: "약 20분", level: "★★★", tab: "chat" },
-  { id: 4, icon: "🚀", num: "미션 4", title: "자유 제작", desc: "배운 것을 총동원해서 진짜 내 도구 만들기", time: "약 30분", level: "★★★", tab: "code" },
+const MISSIONS_BEGINNER7 = [
+  { id: 1, icon: "💬", num: "미션 1", title: "첫 대화", desc: "AI에게 처음으로 말을 걸어봅니다", time: "약 10분", level: "★☆☆", tab: "chat", renderer: "chat_intro" },
+  { id: 2, icon: "⚡", num: "미션 2", title: "조건 붙여 요청하기", desc: "역할·형식·제약을 넣어서 정밀하게 요청하기", time: "약 15분", level: "★★☆", tab: "chat", renderer: "chat_conditions" },
+  { id: 3, icon: "⌨️", num: "미션 3", title: "코드 탭 첫 체험", desc: "따라하면서 진짜 작동하는 프로그램을 만들어봅니다", time: "약 15분", level: "★★☆", tab: "code", renderer: "code_first" },
+  { id: 4, icon: "📦", num: "미션 4", title: "결과물 활용법", desc: "만든 걸 HTML·GAS·시트 등으로 어떻게 쓸 수 있는지", time: "약 10분", level: "★☆☆", tab: "info", renderer: "output_guide" },
+  { id: 5, icon: "🔧", num: "미션 5", title: "고쳐 나가기", desc: "만든 프로그램을 수정하고 기능을 추가합니다", time: "약 15분", level: "★★☆", tab: "code", renderer: "code_iterate" },
+  { id: 6, icon: "🛠️", num: "미션 6", title: "엉뚱한 결과 대처", desc: "의도와 다른 결과가 나왔을 때 고치는 법", time: "약 15분", level: "★★★", tab: "code", renderer: "code_debug" },
+  { id: 7, icon: "🚀", num: "미션 7", title: "자유 제작", desc: "배운 것을 총동원해서 진짜 내 도구 만들기", time: "약 25분", level: "★★★", tab: "code", renderer: "free_create" },
 ];
+const MISSIONS_EXPERIENCED6 = [
+  { id: 1, icon: "⚡", num: "미션 1", title: "프롬프트 강화", desc: "역할·형식·제약을 넣어서 원하는 결과 얻기", time: "약 15분", level: "★★☆", tab: "chat", renderer: "chat_combined" },
+  { id: 2, icon: "⌨️", num: "미션 2", title: "코드 탭 첫 체험", desc: "따라하면서 진짜 작동하는 프로그램을 만들어봅니다", time: "약 15분", level: "★★☆", tab: "code", renderer: "code_first" },
+  { id: 3, icon: "📦", num: "미션 3", title: "결과물 활용법", desc: "만든 걸 HTML·GAS·시트 등으로 어떻게 쓸 수 있는지", time: "약 10분", level: "★☆☆", tab: "info", renderer: "output_guide" },
+  { id: 4, icon: "🔧", num: "미션 4", title: "고쳐 나가기", desc: "만든 프로그램을 수정하고 기능을 추가합니다", time: "약 15분", level: "★★☆", tab: "code", renderer: "code_iterate" },
+  { id: 5, icon: "🛠️", num: "미션 5", title: "엉뚱한 결과 대처", desc: "의도와 다른 결과가 나왔을 때 고치는 법", time: "약 15분", level: "★★★", tab: "code", renderer: "code_debug" },
+  { id: 6, icon: "🚀", num: "미션 6", title: "자유 제작", desc: "배운 것을 총동원해서 진짜 내 도구 만들기", time: "약 25분", level: "★★★", tab: "code", renderer: "free_create" },
+];
+
+function getMissions() {
+  return state.course === 'beginner7' ? MISSIONS_BEGINNER7 : MISSIONS_EXPERIENCED6;
+}
+function getTotalMissions() { return getMissions().length; }
+function getMissionMeta(id) { return getMissions().find(m => m.id === id); }
 
 function tabBadge(tab) {
   if (tab === 'chat') return '<span style="display:inline-block; padding:3px 10px; background:rgba(59,130,246,0.15); color:#3b82f6; border-radius:10px; font-size:11px; font-weight:700;">💬 채팅 탭</span>';
@@ -1622,43 +1657,64 @@ function tabBadge(tab) {
 }
 
 function tabHelpBox(tab) {
+  const isPro = state.plan === 'pro';
   if (tab === 'chat') {
+    const steps = isPro
+      ? `<li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+         <li>화면 <b>맨 위쪽</b>에서 <b>"채팅"</b> 글자를 한 번 클릭해요.</li>
+         <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
+         <li>Claude의 답이 글로 나오면 끝이에요.</li>`
+      : `<li>인터넷 브라우저에서 <b>claude.ai</b>에 접속하세요.</li>
+         <li>로그인한 뒤, 화면 <b>아래쪽 긴 칸</b>에 프롬프트를 써요.</li>
+         <li><b>Enter 키</b>를 한 번 눌러요.</li>
+         <li>Claude의 답이 글로 나오면 끝이에요.</li>`;
     return `
       <div class="card" style="background:rgba(59,130,246,0.08); border:2px solid #3b82f6; margin-bottom:16px;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
           <span style="font-size:24px;">💬</span>
-          <div style="font-weight:700; color:#3b82f6;">이 미션은 "채팅" 탭에서 해요</div>
+          <div style="font-weight:700; color:#3b82f6;">이 미션은 ${isPro ? '"채팅" 탭' : 'claude.ai 채팅'}에서 해요</div>
         </div>
         <ol style="margin:0; padding-left:22px; font-size:13px; line-height:2; color:var(--text-300);">
-          <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
-          <li>화면 <b>맨 위쪽</b>에서 <b>"채팅"</b> 글자를 한 번 클릭해요.</li>
-          <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
-          <li>Claude의 답이 글로 나오면 끝이에요.</li>
+          ${steps}
         </ol>
-        <div style="margin-top:10px; font-size:12px;">
-          <a onclick="navigate('tool', 'tabguide')" style="color:#3b82f6; cursor:pointer; text-decoration:underline;">🧭 더 자세히 알고 싶다면 "채팅 vs 코드 탭" 가이드 보기</a>
-        </div>
       </div>
     `;
   }
   if (tab === 'code') {
+    const steps = isPro
+      ? `<li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
+         <li>화면 <b>맨 위쪽</b>에서 <b>"코드"</b> 글자를 한 번 클릭해요. (채팅 옆에 있어요.)</li>
+         <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
+         <li><b>10초~1분 기다려요.</b> Claude가 코드를 만들어요.</li>
+         <li>오른쪽이나 가운데에 <b>실제로 작동하는 화면</b>이 떠요. 직접 클릭해보세요!</li>
+         <li>이상하면 다시 채팅창에 <b>"○○ 부분을 △△로 바꿔줘"</b>라고 말해요.</li>`
+      : `<li>인터넷 브라우저에서 <b>claude.ai</b>에 접속하세요.</li>
+         <li>로그인한 뒤, 화면 <b>아래쪽 긴 칸</b>에 <b>"~~ 만들어줘"</b>라고 써요.</li>
+         <li><b>Enter 키</b>를 한 번 눌러요.</li>
+         <li><b>10초~1분 기다려요.</b> Claude가 코드를 만들어요.</li>
+         <li>채팅 <b>오른쪽에 실행 화면</b>이 자동으로 떠요. 직접 클릭해보세요!</li>
+         <li>이상하면 <b>"○○ 부분을 △△로 바꿔줘"</b>라고 추가로 말해요.</li>`;
     return `
       <div class="card" style="background:rgba(168,85,247,0.08); border:2px solid #a855f7; margin-bottom:16px;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-          <span style="font-size:24px;">⌨️</span>
-          <div style="font-weight:700; color:#a855f7;">이 미션은 "코드" 탭에서 해요</div>
+          <span style="font-size:24px;">${isPro ? '⌨️' : '🌐'}</span>
+          <div style="font-weight:700; color:#a855f7;">이 미션은 ${isPro ? '"코드" 탭' : 'claude.ai 채팅'}에서 해요</div>
         </div>
+        ${!isPro ? '<div style="font-size:12px; color:var(--text-400); margin-bottom:8px;">💡 무료 사용자는 채팅에서 "만들어줘"라고 하면 오른쪽에 실행 화면이 자동으로 뜹니다.</div>' : ''}
         <ol style="margin:0; padding-left:22px; font-size:13px; line-height:2; color:var(--text-300);">
-          <li>컴퓨터에서 <b>Claude 앱</b>을 더블클릭해서 열어요.</li>
-          <li>화면 <b>맨 위쪽</b>에서 <b>"코드"</b> 글자를 한 번 클릭해요. (채팅 옆에 있어요.)</li>
-          <li>화면 <b>아래쪽 긴 칸</b>에 프롬프트를 붙여넣고 <b>Enter 키</b>를 한 번 눌러요.</li>
-          <li><b>10초~1분 기다려요.</b> Claude가 코드를 만들어요.</li>
-          <li>오른쪽이나 가운데에 <b>실제로 작동하는 화면</b>이 떠요. 직접 클릭해보세요!</li>
-          <li>이상하면 다시 채팅창에 <b>"○○ 부분을 △△로 바꿔줘"</b>라고 말해요.</li>
+          ${steps}
         </ol>
-        <div style="margin-top:10px; font-size:12px;">
-          <a onclick="navigate('tool', 'tabguide')" style="color:#a855f7; cursor:pointer; text-decoration:underline;">🧭 더 자세히 알고 싶다면 "채팅 vs 코드 탭" 가이드 보기</a>
+      </div>
+    `;
+  }
+  if (tab === 'info') {
+    return `
+      <div class="card" style="background:rgba(34,197,94,0.08); border:2px solid #22c55e; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <span style="font-size:24px;">📦</span>
+          <div style="font-weight:700; color:#22c55e;">이 미션은 읽고 이해하는 시간이에요</div>
         </div>
+        <div style="font-size:13px; color:var(--text-300);">직접 뭔가를 만들 필요 없어요. 바이브 코딩으로 만든 결과물이 어떤 형태로 나올 수 있는지 배워요.</div>
       </div>
     `;
   }
@@ -1674,9 +1730,9 @@ function renderHub() {
   else if (state.subject) displayName = `${state.subject} 선생님`;
   else displayName = '선생님';
   document.getElementById('hubGreeting').textContent = `어서 오세요, ${displayName} 🌟`;
-  document.getElementById('hubSubtitle').textContent = `관심사: ${interestName} · 진행 ${countDone()}/4 완료`;
+  document.getElementById('hubSubtitle').textContent = `관심사: ${interestName} · 진행 ${countDone()}/${getTotalMissions()} 완료`;
 
-  const html = MISSIONS_META.map(m => {
+  const html = getMissions().map(m => {
     const prog = state.missionProgress[m.id] || 0;
     const locked = prog === 0;
     const done = prog === 3;
@@ -1702,7 +1758,7 @@ function renderHub() {
   }).join('');
   document.getElementById('missionGrid').innerHTML = html;
 
-  if (countDone() === 4) {
+  if (countDone() === getTotalMissions()) {
     document.getElementById('missionGrid').insertAdjacentHTML('beforeend', `
       <div class="card" style="border-color: var(--accent-brand); text-align: center;">
         <h3 style="color: var(--accent-brand)">🎉 모든 미션 완료!</h3>
@@ -1716,7 +1772,7 @@ function renderHub() {
 function renderSidebarMissions() {
   if (!state.interest) return;
   document.getElementById('missionLabel').style.display = 'block';
-  const html = MISSIONS_META.map(m => {
+  const html = getMissions().map(m => {
     const prog = state.missionProgress[m.id] || 0;
     const locked = prog === 0;
     const done = prog === 3;
@@ -2169,15 +2225,37 @@ const TRAINING_LEVELS = {
 function renderMission() {
   const id = state.currentMission;
   if (!id) return;
-  const meta = MISSIONS_META[id - 1];
+  const meta = getMissionMeta(id);
   document.getElementById('missionNum').textContent = meta.num;
   document.getElementById('missionTitle').textContent = meta.title;
   document.getElementById('missionTabBadge').innerHTML = tabBadge(meta.tab);
-  document.querySelectorAll('.act-tab').forEach(t => {
-    t.classList.toggle('active', +t.dataset.act === state.currentAct);
-  });
-  if (id === 3) renderMission3();
-  else if (id === 4) renderMission4();
+  // 미션 유형에 따라 탭 개수 결정
+  const actLabels = {
+    chat_intro: ['목표', '내 프롬프트', '모범 비교'],
+    chat_conditions: ['목표', '내 프롬프트', '모범 비교'],
+    chat_combined: ['목표', '내 프롬프트', '모범 비교'],
+    code_first: ['소개', '따라하기'],
+    output_guide: ['소개', '결과물 종류'],
+    code_iterate: ['소개', '업그레이드'],
+    code_debug: ['소개', '대처법'],
+    free_create: ['목표', '내 프롬프트'],
+  };
+  const labels = actLabels[meta.renderer] || ['1', '2', '3'];
+  document.getElementById('actTabs').innerHTML = labels.map((l, i) =>
+    `<button class="act-tab ${state.currentAct === i + 1 ? 'active' : ''}" data-act="${i+1}" onclick="switchAct(${i+1})"><span class="act-num">${i+1}</span>${l}</button>`
+  ).join('');
+  const rendererMap = {
+    chat_intro: () => renderMission12(id),
+    chat_conditions: () => renderMission12(id),
+    chat_combined: () => renderMission12(id),
+    code_first: () => renderMissionCodeFirst(id),
+    output_guide: () => renderMissionOutputGuide(id),
+    code_iterate: () => renderMissionCodeIterate(id),
+    code_debug: () => renderMissionCodeDebug(id),
+    free_create: () => renderMission4(),
+  };
+  const fn = rendererMap[meta.renderer];
+  if (fn) fn();
   else renderMission12(id);
 }
 
@@ -2189,7 +2267,7 @@ function switchAct(n) {
 
 function renderMission12(id) {
   const data = getMissionData(id);
-  const meta = MISSIONS_META[id - 1];
+  const meta = getMissionMeta(id);
   const act = state.currentAct;
   let html = '';
 
@@ -2354,8 +2432,9 @@ function checkScenario(i) {
 }
 
 function renderMission4() {
+  const mid = state.currentMission;
   const act = state.currentAct;
-  const saved = state.userPrompts[4] || '';
+  const saved = state.userPrompts[mid] || '';
   let html = '';
   if (act === 1) {
     html = `
@@ -2404,20 +2483,331 @@ function renderMission4() {
       <div id="scoreResult" class="mt-6"></div>
       <div class="card mt-6" style="text-align:center">
         <p>Claude 앱에 붙여넣어 실제로 만들어봤나요?</p>
-        <button class="btn btn-primary mt-4" onclick="completeMission(4)">네, 완료했어요 →</button>
-      </div>
-    `;
-  } else if (act === 3) {
-    html = `
-      <div class="card">
-        <h3>🎓 축하합니다!</h3>
-        <p class="mt-4">이제 여러분은 스스로 프롬프트를 설계할 수 있습니다.</p>
-        <button class="btn btn-primary mt-6" onclick="completeMission(4)">연수 완료 →</button>
+        <button class="btn btn-primary mt-4" onclick="completeMission(${mid})">네, 완료했어요 →</button>
       </div>
     `;
   }
   document.getElementById('actContent').innerHTML = html;
-  if (act === 2 && state.scores[4]) setTimeout(() => renderScore(state.scores[4]), 30);
+  if (act === 2 && state.scores[mid]) setTimeout(() => renderScore(state.scores[mid]), 30);
+}
+
+/* ============================================================
+   신규 미션 렌더러
+   ============================================================ */
+
+/* 코드 탭 첫 체험 (따라하기) */
+function renderMissionCodeFirst(id) {
+  const meta = getMissionMeta(id);
+  const act = state.currentAct;
+  let html = '';
+  if (act === 1) {
+    html = `
+      ${tabHelpBox(meta.tab)}
+      <div class="card">
+        <h3>🎯 처음으로 프로그램을 만들어봐요</h3>
+        <p class="mt-4">이제부터 진짜 <b>바이브 코딩</b>이에요. AI에게 말로 부탁하면 <b>실제로 작동하는 프로그램</b>이 나와요.</p>
+        <p class="mt-4">어렵지 않아요. 지금부터 <b>한 줄씩 따라하면</b> 돼요.</p>
+        <div class="card mt-4" style="background:var(--bg-100); border-left:4px solid var(--accent-brand);">
+          <strong>📋 오늘 만들 것: 주사위 굴리기</strong>
+          <p class="mt-2" style="font-size:14px;">버튼을 누르면 1~6 중 하나가 크게 나오는 화면이에요.</p>
+        </div>
+        <button class="btn btn-primary mt-6" onclick="switchAct(2)">따라하기 시작 →</button>
+      </div>
+    `;
+  } else if (act === 2) {
+    html = `
+      <div class="card">
+        <h3>📝 1단계: 이 문장을 복사하세요</h3>
+        <p class="mt-4 text-muted">아래 문장을 그대로 복사해서 ${state.plan === 'pro' ? '코드 탭' : 'claude.ai 채팅창'}에 붙여넣고 Enter를 눌러요.</p>
+        <div class="example-prompt mt-4" style="font-size:16px; line-height:1.8; cursor:pointer;" onclick="navigator.clipboard.writeText('버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게.').then(() => toast('복사되었어요 ✓'))">
+          "버튼을 누르면 1~6 중 랜덤으로 숫자 하나가 크게 나오는 주사위 웹페이지를 만들어줘. 숫자는 화면 가운데에 아주 크게 보이게."
+          <div style="font-size:12px; color:var(--accent-brand); margin-top:8px;">👆 클릭하면 복사돼요</div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <h3>👀 2단계: 결과를 확인하세요</h3>
+        <p class="mt-4">잠깐 기다리면 ${state.plan === 'pro' ? '화면에 주사위 프로그램이 나타나요' : '오른쪽에 실행 화면이 떠요'}.</p>
+        <p class="mt-4"><b>"굴리기" 버튼을 한 번 눌러보세요.</b> 숫자가 바뀌나요?</p>
+        <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
+          <li>✅ 숫자가 바뀌면 → <b>성공!</b> 방금 바이브 코딩을 한 거예요!</li>
+          <li>⚠️ 안 뜨거나 이상하면 → 괜찮아요, "다시 만들어줘"라고 말해보세요</li>
+        </ul>
+      </div>
+
+      <div class="card mt-4">
+        <h3>💡 3단계: 생각해보기</h3>
+        <p class="mt-4">방금 여러분이 한 일을 정리하면:</p>
+        <ol style="margin-top:8px; padding-left:22px; font-size:14px; line-height:2;">
+          <li>만들고 싶은 걸 <b>말로 설명</b>했어요</li>
+          <li>AI가 <b>코드를 대신 만들었어요</b></li>
+          <li>결과가 <b>실제로 작동</b>했어요</li>
+        </ol>
+        <p class="mt-4" style="color:var(--accent-brand); font-weight:600;">이게 바이브 코딩의 전부예요. 코드를 몰라도, 말만 잘하면 됩니다.</p>
+      </div>
+
+      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+    `;
+  }
+  document.getElementById('actContent').innerHTML = html;
+}
+
+/* 결과물 활용법 */
+function renderMissionOutputGuide(id) {
+  const meta = getMissionMeta(id);
+  const act = state.currentAct;
+  let html = '';
+  if (act === 1) {
+    html = `
+      ${tabHelpBox(meta.tab)}
+      <div class="card">
+        <h3>📦 바이브 코딩으로 만든 건 어떻게 쓸 수 있나요?</h3>
+        <p class="mt-4">앞에서 주사위를 만들어 봤죠? 그런데 이걸 <b>다른 사람에게 보여주거나, 매일 쓰려면</b> 어떻게 해야 할까요?</p>
+        <p class="mt-4">바이브 코딩으로 만들 수 있는 결과물은 여러 종류가 있어요. 하나씩 알아볼게요.</p>
+        <button class="btn btn-primary mt-6" onclick="switchAct(2)">결과물 종류 보기 →</button>
+      </div>
+    `;
+  } else if (act === 2) {
+    html = `
+      <div class="card" style="border-left:4px solid #3b82f6;">
+        <div style="font-size:11px; color:#3b82f6; font-weight:700; margin-bottom:6px;">가장 쉬움</div>
+        <h3>🌐 HTML 파일 (웹페이지)</h3>
+        <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;">앞에서 만든 주사위가 바로 이거예요. Claude가 만들어준 코드를 <b>.html 파일</b>로 저장하면 <b>브라우저에서 더블클릭만</b> 해도 열려요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이럴 때 쓰세요</strong>
+          <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>학생 이름 뽑기, 타이머, 퀴즈 같은 수업 도구</li>
+            <li>다른 선생님에게 파일 하나만 보내면 바로 쓸 수 있음</li>
+          </ul>
+        </div>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>📤 공유하려면</strong>
+          <ol style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>Claude가 만들어준 코드를 복사해요</li>
+            <li>메모장(텍스트 편집기)에 붙여넣기</li>
+            <li><b>"다른 이름으로 저장"</b> → 파일 이름 끝을 <b>.html</b>로 바꾸기 (예: 주사위.html)</li>
+            <li>그 파일을 카톡이나 이메일로 보내면 끝!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #22c55e;">
+        <div style="font-size:11px; color:#22c55e; font-weight:700; margin-bottom:6px;">구글 사용자라면</div>
+        <h3>📊 Google Apps Script (GAS)</h3>
+        <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;">구글 스프레드시트나 구글 문서에서 돌아가는 프로그램이에요. <b>"구글 시트에서 자동으로 ○○ 해줘"</b>라고 부탁하면 Claude가 GAS 코드를 만들어줘요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이럴 때 쓰세요</strong>
+          <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>성적 자동 계산, 출석 자동 체크</li>
+            <li>구글 폼 응답 자동 정리</li>
+            <li>이메일 자동 발송</li>
+          </ul>
+        </div>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>📤 쓰려면</strong>
+          <ol style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>구글 시트를 열고 메뉴에서 <b>"확장 프로그램 → Apps Script"</b> 클릭</li>
+            <li>Claude가 만든 코드를 붙여넣기</li>
+            <li>▶ 실행 버튼 누르면 끝!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #f59e0b;">
+        <div style="font-size:11px; color:#f59e0b; font-weight:700; margin-bottom:6px;">엑셀 사용자라면</div>
+        <h3>📗 구글 시트 함수 / 엑셀 매크로</h3>
+        <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;"><b>"이 시트에서 ○○ 자동으로 해주는 수식 만들어줘"</b>라고 하면 복잡한 수식이나 매크로를 만들어줘요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이럴 때 쓰세요</strong>
+          <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.8;">
+            <li>성적 산출, 석차 자동 매기기</li>
+            <li>출결 통계 자동 정리</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #8b5cf6;">
+        <div style="font-size:11px; color:#8b5cf6; font-weight:700; margin-bottom:6px;">인터넷 주소로 공유</div>
+        <h3>🔗 GitHub Pages</h3>
+        <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;">HTML 파일을 인터넷에 올려서 <b>링크 하나만</b> 보내면 누구나 쓸 수 있게 해요. 지금 이 연수 프로그램도 이 방법으로 만들어졌어요!</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>📤 쓰려면</strong>
+          <p style="margin:8px 0 0; font-size:13px;">GitHub 가입 → 저장소 만들기 → 파일 올리기 → Pages 설정. Claude에게 <b>"이 HTML 파일을 GitHub Pages에 올리는 방법 알려줘"</b>라고 물어보면 단계별로 알려줘요.</p>
+        </div>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #ec4899;">
+        <div style="font-size:11px; color:#ec4899; font-weight:700; margin-bottom:6px;">고급 — 나중에 도전해도 돼요</div>
+        <h3>🐍 Python 스크립트 / 실행 파일</h3>
+        <p class="mt-2 text-muted" style="font-size:14px; line-height:1.7;">컴퓨터에서 직접 실행되는 프로그램이에요. 파일 정리, 데이터 분석 같은 복잡한 작업에 쓰여요. 지금 당장은 몰라도 괜찮아요.</p>
+      </div>
+
+      <div class="card mt-6" style="background:var(--bg-100); text-align:center;">
+        <p style="margin:0; font-size:15px; line-height:1.8;">
+          🌱 <b>처음에는 HTML 파일</b>부터 시작하세요.<br>
+          가장 쉽고, 가장 바로 써먹을 수 있어요.<br>
+          익숙해지면 GAS나 GitHub Pages로 확장하면 돼요.
+        </p>
+      </div>
+
+      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+    `;
+  }
+  document.getElementById('actContent').innerHTML = html;
+}
+
+/* 고쳐 나가기 */
+function renderMissionCodeIterate(id) {
+  const meta = getMissionMeta(id);
+  const act = state.currentAct;
+  let html = '';
+  if (act === 1) {
+    html = `
+      ${tabHelpBox(meta.tab)}
+      <div class="card">
+        <h3>🔧 바이브 코딩의 진짜 실력 = 고쳐 나가기</h3>
+        <p class="mt-4">처음부터 완벽하게 나오는 경우는 거의 없어요. <b>한 번 만들고 → 보고 → 고쳐달라고 말하고 → 다시 보고</b> ... 이걸 반복하는 게 바이브 코딩이에요.</p>
+        <p class="mt-4">이번 미션에서는 앞에서 만든 주사위를 <b>3번 업그레이드</b>해 볼 거예요.</p>
+        <button class="btn btn-primary mt-6" onclick="switchAct(2)">업그레이드 시작 →</button>
+      </div>
+    `;
+  } else if (act === 2) {
+    html = `
+      <div class="card" style="border-left:4px solid #3b82f6;">
+        <h3>🎨 업그레이드 1: 디자인 바꾸기</h3>
+        <p class="mt-4 text-muted">앞에서 만든 주사위 화면이 아직 열려 있다면 거기에 이어서 말하세요. 없다면 새로 시작해도 돼요.</p>
+        <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘.').then(() => toast('복사되었어요 ✓'))">
+          "숫자를 더 크게 해줘. 그리고 배경색을 파란색으로, 숫자 색은 흰색으로 바꿔줘."
+          <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
+        </div>
+        <p class="mt-4" style="font-size:13px;">이렇게 말하면 Claude가 기존 프로그램을 <b>수정</b>해줘요. 처음부터 다시 만드는 게 아니라 <b>바꿔달라는 부분만</b> 고쳐줘요.</p>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #22c55e;">
+        <h3>➕ 업그레이드 2: 기능 추가하기</h3>
+        <div class="example-prompt mt-4" style="cursor:pointer;" onclick="navigator.clipboard.writeText('주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘.').then(() => toast('복사되었어요 ✓'))">
+          "주사위를 굴린 횟수를 화면 아래에 표시해줘. 그리고 초기화 버튼도 하나 추가해줘."
+          <div style="font-size:12px; color:var(--accent-brand); margin-top:4px;">👆 클릭하면 복사</div>
+        </div>
+        <p class="mt-4" style="font-size:13px;">이번엔 <b>없던 기능을 추가</b>해달라고 했어요. Claude는 기존 프로그램에 새 기능을 붙여줘요.</p>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #f59e0b;">
+        <h3>🔀 업그레이드 3: 나만의 아이디어 넣기</h3>
+        <p class="mt-4 text-muted">이번엔 여러분이 직접 써보세요. 이 주사위에 뭘 더하고 싶나요?</p>
+        <textarea class="prompt-box mt-4" id="iterateInput" placeholder="예: 주사위 2개를 동시에 굴리게 해줘 / 소리가 나게 해줘 / 애니메이션을 넣어줘...">${state.userPrompts['iterate'] || ''}</textarea>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('iterateInput').value).then(() => toast('복사되었어요 ✓'))">📋 복사</button>
+          <button class="btn btn-sm" onclick="state.userPrompts['iterate'] = document.getElementById('iterateInput').value; saveState(); toast('저장됨 ✓');">💾 저장</button>
+        </div>
+      </div>
+
+      <div class="card mt-6" style="background:var(--bg-100);">
+        <strong>💡 정리</strong>
+        <p class="mt-2" style="font-size:14px; line-height:1.8;">
+          바이브 코딩의 핵심은 <b>"한 번에 완성"이 아니라 "조금씩 고쳐 나가기"</b>예요.<br>
+          마음에 안 드는 부분이 있으면 그냥 말하면 돼요:<br>
+          • "○○ 부분을 △△로 바꿔줘"<br>
+          • "여기에 □□ 기능도 추가해줘"<br>
+          • "색깔을 더 밝게 해줘"
+        </p>
+      </div>
+
+      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+    `;
+  }
+  document.getElementById('actContent').innerHTML = html;
+}
+
+/* 엉뚱한 결과 대처 (코드 탭 버전) */
+function renderMissionCodeDebug(id) {
+  const meta = getMissionMeta(id);
+  const act = state.currentAct;
+  let html = '';
+  if (act === 1) {
+    html = `
+      ${tabHelpBox(meta.tab)}
+      <div class="card">
+        <h3>🛠️ 내가 원한 게 아닌데?</h3>
+        <p class="mt-4">바이브 코딩을 하다 보면 이런 일이 꼭 생겨요:</p>
+        <ul style="margin-top:12px; padding-left:20px; font-size:14px; line-height:2;">
+          <li>❌ 버튼을 눌러도 아무 반응이 없어요</li>
+          <li>❌ 화면이 안 뜨거나 하얗게만 나와요</li>
+          <li>❌ 만들어달라고 한 거랑 전혀 다른 게 나왔어요</li>
+          <li>❌ 일부만 되고 나머지는 안 돼요</li>
+        </ul>
+        <p class="mt-4"><b>이건 여러분 잘못이 아니에요.</b> 누구나 겪어요. 중요한 건, 이럴 때 <b>어떻게 말해야 하는가</b>예요.</p>
+        <button class="btn btn-primary mt-6" onclick="switchAct(2)">대처법 배우기 →</button>
+      </div>
+    `;
+  } else if (act === 2) {
+    html = `
+      <h3 class="mb-4">🔧 상황별 대처법 4가지</h3>
+
+      <div class="card" style="border-left:4px solid #ef4444;">
+        <div style="font-size:11px; color:#ef4444; font-weight:700; margin-bottom:6px;">상황 1</div>
+        <h3>화면이 안 뜨거나 하얗게 나와요</h3>
+        <p class="mt-2 text-muted" style="font-size:14px;">Claude가 만든 코드에 오류가 있는 거예요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이렇게 말하세요 👇</strong>
+          <div class="example-prompt mt-2" style="cursor:pointer;" onclick="navigator.clipboard.writeText('화면이 안 나와요. 오류가 있는 것 같아요. 확인하고 다시 만들어줘.').then(() => toast('복사 ✓'))">
+            "화면이 안 나와요. 오류가 있는 것 같아요. 확인하고 다시 만들어줘."
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #f59e0b;">
+        <div style="font-size:11px; color:#f59e0b; font-weight:700; margin-bottom:6px;">상황 2</div>
+        <h3>원한 거랑 전혀 다른 게 나왔어요</h3>
+        <p class="mt-2 text-muted" style="font-size:14px;">내 설명이 부족했거나 Claude가 다르게 이해한 거예요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이렇게 말하세요 👇</strong>
+          <div class="example-prompt mt-2" style="cursor:pointer;" onclick="navigator.clipboard.writeText('이건 내가 원한 게 아니야. 내가 원한 건 [구체적으로 설명]. 처음부터 다시 만들어줘.').then(() => toast('복사 ✓'))">
+            "이건 내가 원한 게 아니야. 내가 원한 건 [구체적으로 설명]. 처음부터 다시 만들어줘."
+          </div>
+        </div>
+        <p class="mt-3 text-muted" style="font-size:13px;">💡 핵심: <b>"내가 원한 건 ○○"</b>을 꼭 덧붙이세요. 뭐가 틀렸는지 모르면 Claude도 못 고쳐요.</p>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #3b82f6;">
+        <div style="font-size:11px; color:#3b82f6; font-weight:700; margin-bottom:6px;">상황 3</div>
+        <h3>일부만 되고 나머지는 안 돼요</h3>
+        <p class="mt-2 text-muted" style="font-size:14px;">되는 부분은 좋고, 안 되는 부분만 콕 찍어 말해야 해요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이렇게 말하세요 👇</strong>
+          <div class="example-prompt mt-2" style="cursor:pointer;" onclick="navigator.clipboard.writeText('버튼은 잘 되는데, 카운터가 안 올라가요. 카운터 부분만 고쳐줘.').then(() => toast('복사 ✓'))">
+            "버튼은 잘 되는데, 카운터가 안 올라가요. 카운터 부분만 고쳐줘."
+          </div>
+        </div>
+        <p class="mt-3 text-muted" style="font-size:13px;">💡 핵심: <b>"○○은 잘 되는데 △△가 안 돼"</b> 형태로 말하면 Claude가 정확히 고쳐요.</p>
+      </div>
+
+      <div class="card mt-4" style="border-left:4px solid #8b5cf6;">
+        <div style="font-size:11px; color:#8b5cf6; font-weight:700; margin-bottom:6px;">상황 4</div>
+        <h3>너무 복잡해져서 엉켜버렸어요</h3>
+        <p class="mt-2 text-muted" style="font-size:14px;">여러 번 고치다 보면 코드가 꼬이는 경우가 있어요.</p>
+        <div class="card mt-3" style="background:var(--bg-100);">
+          <strong>이렇게 말하세요 👇</strong>
+          <div class="example-prompt mt-2" style="cursor:pointer;" onclick="navigator.clipboard.writeText('지금까지 만든 거 다 잊고, 처음부터 새로 만들어줘. 내가 원하는 건: [전체 요구사항 다시 정리]').then(() => toast('복사 ✓'))">
+            "지금까지 만든 거 다 잊고, 처음부터 새로 만들어줘. 내가 원하는 건: [전체 요구사항 다시 정리]"
+          </div>
+        </div>
+        <p class="mt-3 text-muted" style="font-size:13px;">💡 핵심: 때로는 <b>새로 시작</b>하는 게 빨라요. 부끄러운 게 아니에요!</p>
+      </div>
+
+      <div class="card mt-6" style="background:var(--bg-100); text-align:center;">
+        <p style="margin:0; font-size:15px; line-height:1.8;">
+          🌱 <b>기억하세요</b><br>
+          ① 당황하지 마세요 — 모든 바이브 코더가 겪어요<br>
+          ② <b>뭐가 어떻게 잘못됐는지</b> 구체적으로 말하세요<br>
+          ③ 안 되면 새로 시작해도 괜찮아요
+        </p>
+      </div>
+
+      <button class="btn btn-primary mt-6" onclick="completeMission(${id})">이 미션 완료 ✓</button>
+    `;
+  }
+  document.getElementById('actContent').innerHTML = html;
 }
 
 /* SCORING */
@@ -2578,12 +2968,13 @@ function openClaude() {
 }
 
 function completeMission(id) {
+  const total = getTotalMissions();
   state.missionProgress[id] = 3;
-  if (id < 4) state.missionProgress[id + 1] = Math.max(1, state.missionProgress[id + 1] || 0);
+  if (id < total) state.missionProgress[id + 1] = Math.max(1, state.missionProgress[id + 1] || 0);
   saveState();
   toast(`🎉 미션 ${id} 완료!`);
   setTimeout(() => {
-    if (id === 4) navigate('complete');
+    if (id === total) navigate('complete');
     else navigate('hub');
   }, 800);
 }
@@ -2650,17 +3041,17 @@ function renderComplete() {
     <div class="card mt-6">
       <h3>📚 내가 쓴 프롬프트 모음</h3>
       <p class="mt-4 text-muted">연수 중 작성한 프롬프트들입니다. 나만의 성장 기록이에요.</p>
-      ${[1,2,3,4].map(i => state.userPrompts[i] ? `
+      ${getMissions().map(m => state.userPrompts[m.id] ? `
         <div class="comparison-box mt-4">
-          <div class="comparison-title">미션 ${i} — ${MISSIONS_META[i-1].title}</div>
-          <div class="comparison-text">${escapeHtml(state.userPrompts[i])}</div>
+          <div class="comparison-title">${m.num} — ${m.title}</div>
+          <div class="comparison-text">${escapeHtml(state.userPrompts[m.id])}</div>
         </div>
       ` : '').join('')}
     </div>
 
     <div class="card mt-6" style="border-left: 4px solid var(--accent-brand);">
       <h3>🚀 이제 뭘 더 해볼 수 있을까요?</h3>
-      <p class="mt-4">기본 4가지 미션을 모두 끝내셨어요. 이제 조금 더 <b>실제 수업과 업무에 쓸 수 있는 도구</b>들도 만들어보실 수 있어요.</p>
+      <p class="mt-4">모든 미션을 완료하셨어요! 이제 조금 더 <b>실제 수업과 업무에 쓸 수 있는 도구</b>들도 만들어보실 수 있어요.</p>
       <p class="mt-4 text-muted" style="font-size:13px;">
         💡 아래 6가지 프로젝트는 미션 4보다 살짝 더 복잡하지만, 여전히 하나의 프롬프트로 시작할 수 있어요. 막히면 <b>미션 3에서 배운 4가지 회복 방법</b>(더 자세히 말하기 · 부분만 고치기 · 되돌리기 · 좋았던 부분 유지하기)을 떠올리세요.
       </p>
@@ -3742,8 +4133,8 @@ function renderToolWeakness(el) {
   if (missionsDone < 4) {
     issues.push({
       icon: '🟡',
-      title: `미션 ${missionsDone}/4 완료`,
-      desc: `아직 ${4 - missionsDone}개 미션이 남아 있어요. 각 미션을 끝내면 실력이 고르게 올라가요.`,
+      title: `미션 ${missionsDone}/${getTotalMissions()} 완료`,
+      desc: `아직 ${getTotalMissions() - missionsDone}개 미션이 남아 있어요. 각 미션을 끝내면 실력이 고르게 올라가요.`,
       link: 'hub',
       linkLabel: '다음 미션 가기',
     });
@@ -3791,7 +4182,7 @@ function renderToolWeakness(el) {
   el.innerHTML = toolHeader('📊', '내 약점 리포트', '미션 채점 결과로 분석한 약점과 다음 할 일이에요.') + `
     <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
       <div class="card" style="text-align:center; padding:18px;">
-        <div style="font-size:28px; font-weight:700; color:var(--accent-brand);">${missionsDone}/4</div>
+        <div style="font-size:28px; font-weight:700; color:var(--accent-brand);">${missionsDone}/${getTotalMissions()}</div>
         <div style="font-size:12px; color:var(--text-400); margin-top:4px;">완료 미션</div>
       </div>
       <div class="card" style="text-align:center; padding:18px;">
