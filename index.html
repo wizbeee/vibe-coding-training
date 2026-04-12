@@ -1162,8 +1162,8 @@ p { color: var(--text-200); }
           </div>
           <div class="feature">
             <div class="feature-icon">🎯</div>
-            <div class="feature-title">4개 미션</div>
-            <div class="feature-desc">첫 대화부터 자유 제작까지, 약 75분으로 완주</div>
+            <div class="feature-title">6~7개 미션</div>
+            <div class="feature-desc">첫 대화부터 자유 제작까지, 약 75~95분으로 완주</div>
           </div>
           <div class="feature">
             <div class="feature-icon">🔧</div>
@@ -1367,6 +1367,46 @@ function loadState() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) Object.assign(state, JSON.parse(saved));
   } catch (e) { console.warn('Load failed:', e); }
+  migrateState();
+}
+
+/* 구버전 상태 마이그레이션 (course/plan 필드 없던 버전 호환) */
+function migrateState() {
+  const a = state.surveyAnswers || {};
+  const hasDoneSurvey = Object.keys(a).length > 0;
+  if (!hasDoneSurvey) return; // 설문 미완료면 마이그레이션 불필요
+
+  // plan 없으면 기본값 'free'
+  if (!state.plan) state.plan = 'free';
+
+  // course 없으면 ai_exp 기준으로 결정
+  if (!state.course) {
+    // 구버전: a.ai_exp 가 0이면 처음, 1 이상이면 경험자
+    const aiExp = typeof a.ai_exp === 'number' ? a.ai_exp : 1;
+    state.course = aiExp === 0 ? 'beginner7' : 'experienced6';
+    const total = state.course === 'beginner7' ? 7 : 6;
+
+    // 기존 progress 보존 (1~2번) + 새 미션 초기화
+    const old = state.missionProgress || {};
+    const newProg = {};
+    for (let i = 1; i <= total; i++) newProg[i] = 0;
+
+    // 구버전 미션 1 상태 그대로 이전
+    newProg[1] = old[1] || 1;
+    // 구버전 미션 1 완료했으면 미션 2도 unlock
+    if ((old[1] || 0) >= 3) newProg[2] = Math.max(1, old[2] || 1);
+    // 구버전 미션 2 완료했으면 미션 3도 unlock
+    if ((old[2] || 0) >= 3) newProg[3] = 1;
+
+    state.missionProgress = newProg;
+
+    // scores도 새 총 미션 수에 맞게 초기화
+    const newScores = {};
+    for (let i = 1; i <= total; i++) newScores[i] = null;
+    state.scores = newScores;
+
+    saveState();
+  }
 }
 
 /* THEME */
@@ -3013,7 +3053,7 @@ function renderComplete() {
       <div class="cert-title">바이브 코딩 수료증</div>
       <div class="cert-text">
         위 사람은 Claude와 함께<br>
-        바이브 코딩 4개 미션을 완료하였기에<br>
+        바이브 코딩 ${getTotalMissions()}개 미션을 완료하였기에<br>
         이를 증명합니다
       </div>
       <div class="cert-name" contenteditable="true" id="certName" onblur="saveName(this)">${escapeHtml(name)}</div>
